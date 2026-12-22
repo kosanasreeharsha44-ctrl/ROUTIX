@@ -1,0 +1,8 @@
+{
+  "name": "ROUTIX",
+  "description": "Multi-depot capacitated vehicle routing and fleet optimization platform with real-time maps, analytics, and Cloud Firestore sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

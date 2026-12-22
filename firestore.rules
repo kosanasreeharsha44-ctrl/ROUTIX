@@ -1,0 +1,371 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerOfWorkspace(workspaceId) {
+      return exists(/databases/$(database)/documents/workspaces/$(workspaceId)) &&
+        get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerId == request.auth.uid;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isFiniteNumber(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'createdAt', 'updatedAt']) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        isValidId(data.uid) &&
+        isValidString(data.displayName, 1, 120) &&
+        (!('email' in data) || isValidString(data.email, 0, 200)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspace(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'coordinateMode', 'distanceUnit',
+          'costPerUnit', 'fixedVehicleCost', 'avgSpeedKmh', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'name', 'description', 'coordinateMode', 'distanceUnit',
+          'costPerUnit', 'fixedVehicleCost', 'avgSpeedKmh', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.ownerId) &&
+        isValidString(data.name, 1, 120) &&
+        (!('description' in data) || isValidString(data.description, 0, 500)) &&
+        data.coordinateMode in ['planar', 'geo'] &&
+        data.distanceUnit in ['units', 'km', 'mi'] &&
+        isFiniteNumber(data.costPerUnit, 0, 1000000) &&
+        isFiniteNumber(data.fixedVehicleCost, 0, 10000000) &&
+        isFiniteNumber(data.avgSpeedKmh, 1, 500) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDepot(data, workspaceId) {
+      return data.keys().hasAll([
+          'ownerId', 'workspaceId', 'code', 'name', 'x', 'y',
+          'vehicles', 'capacity', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'workspaceId', 'code', 'name', 'x', 'y', 'lat', 'lng',
+          'vehicles', 'capacity', 'address', 'operatingHoursStart', 'operatingHoursEnd',
+          'maxDailyOrders', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == request.auth.uid &&
+        data.workspaceId == workspaceId &&
+        isValidId(data.ownerId) &&
+        isValidId(data.workspaceId) &&
+        isValidString(data.code, 1, 64) &&
+        isValidString(data.name, 1, 120) &&
+        isFiniteNumber(data.x, -1000000, 1000000) &&
+        isFiniteNumber(data.y, -1000000, 1000000) &&
+        (!('lat' in data) || isFiniteNumber(data.lat, -90, 90)) &&
+        (!('lng' in data) || isFiniteNumber(data.lng, -180, 180)) &&
+        isFiniteNumber(data.vehicles, 0, 500) &&
+        isFiniteNumber(data.capacity, 0, 10000000) &&
+        (!('address' in data) || isValidString(data.address, 0, 240)) &&
+        (!('operatingHoursStart' in data) || isValidString(data.operatingHoursStart, 0, 16)) &&
+        (!('operatingHoursEnd' in data) || isValidString(data.operatingHoursEnd, 0, 16)) &&
+        (!('maxDailyOrders' in data) || isFiniteNumber(data.maxDailyOrders, 0, 100000)) &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVehicle(data, workspaceId) {
+      return data.keys().hasAll([
+          'ownerId', 'workspaceId', 'code', 'name', 'depotCode',
+          'capacity', 'costPerUnit', 'fixedCost', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'workspaceId', 'code', 'name', 'depotCode', 'vehicleType',
+          'capacity', 'costPerUnit', 'fixedCost', 'maxDistance',
+          'fuelType', 'mileageKmPerUnit', 'driverCostPerRoute', 'driverCostPerKm',
+          'maintenanceCostPerKm', 'otherExpensePerRoute', 'gpsLat', 'gpsLng', 'gpsUpdatedAt',
+          'active', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == request.auth.uid &&
+        data.workspaceId == workspaceId &&
+        isValidId(data.ownerId) &&
+        isValidId(data.workspaceId) &&
+        isValidString(data.code, 1, 64) &&
+        isValidString(data.name, 1, 120) &&
+        isValidString(data.depotCode, 1, 64) &&
+        (!('vehicleType' in data) || isValidString(data.vehicleType, 0, 64)) &&
+        isFiniteNumber(data.capacity, 0, 10000000) &&
+        isFiniteNumber(data.costPerUnit, 0, 1000000) &&
+        isFiniteNumber(data.fixedCost, 0, 10000000) &&
+        (!('maxDistance' in data) || isFiniteNumber(data.maxDistance, 0, 10000000)) &&
+        (!('fuelType' in data) || data.fuelType in ['diesel', 'petrol', 'cng', 'ev']) &&
+        (!('mileageKmPerUnit' in data) || isFiniteNumber(data.mileageKmPerUnit, 0.0001, 1000)) &&
+        (!('driverCostPerRoute' in data) || isFiniteNumber(data.driverCostPerRoute, 0, 1000000)) &&
+        (!('driverCostPerKm' in data) || isFiniteNumber(data.driverCostPerKm, 0, 100000)) &&
+        (!('maintenanceCostPerKm' in data) || isFiniteNumber(data.maintenanceCostPerKm, 0, 100000)) &&
+        (!('otherExpensePerRoute' in data) || isFiniteNumber(data.otherExpensePerRoute, 0, 1000000)) &&
+        (!('gpsLat' in data) || isFiniteNumber(data.gpsLat, -90, 90)) &&
+        (!('gpsLng' in data) || isFiniteNumber(data.gpsLng, -180, 180)) &&
+        (!('gpsUpdatedAt' in data) || isValidString(data.gpsUpdatedAt, 0, 64)) &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCustomer(data, workspaceId) {
+      return data.keys().hasAll([
+          'ownerId', 'workspaceId', 'code', 'name', 'x', 'y',
+          'demand', 'eligibleDepots', 'priority', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'workspaceId', 'code', 'name', 'x', 'y', 'lat', 'lng',
+          'demand', 'eligibleDepots', 'address', 'timeWindowStart', 'timeWindowEnd',
+          'serviceDurationMin', 'priority', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == request.auth.uid &&
+        data.workspaceId == workspaceId &&
+        isValidId(data.ownerId) &&
+        isValidId(data.workspaceId) &&
+        isValidString(data.code, 1, 64) &&
+        isValidString(data.name, 1, 120) &&
+        isFiniteNumber(data.x, -1000000, 1000000) &&
+        isFiniteNumber(data.y, -1000000, 1000000) &&
+        (!('lat' in data) || isFiniteNumber(data.lat, -90, 90)) &&
+        (!('lng' in data) || isFiniteNumber(data.lng, -180, 180)) &&
+        isFiniteNumber(data.demand, 0, 10000000) &&
+        data.eligibleDepots is list &&
+        data.eligibleDepots.size() <= 20 &&
+        (data.eligibleDepots.size() == 0 || data.eligibleDepots[0] is string) &&
+        (!('address' in data) || isValidString(data.address, 0, 240)) &&
+        (!('timeWindowStart' in data) || isValidString(data.timeWindowStart, 0, 16)) &&
+        (!('timeWindowEnd' in data) || isValidString(data.timeWindowEnd, 0, 16)) &&
+        (!('serviceDurationMin' in data) || isFiniteNumber(data.serviceDurationMin, 0, 1440)) &&
+        data.priority in ['standard', 'high', 'critical'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRun(data, workspaceId) {
+      return data.keys().hasAll([
+          'ownerId', 'workspaceId', 'label', 'algorithm', 'seconds', 'runtimeMs', 'seed',
+          'coordinateMode', 'distanceSource', 'distanceUnit', 'totalDistance', 'totalCost',
+          'totalDurationMin', 'routeCount', 'vehicleUtilizationPct', 'feasible',
+          'errors', 'routes', 'history', 'log', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'workspaceId', 'label', 'algorithm', 'engineVersion', 'seconds', 'runtimeMs', 'seed',
+          'coordinateMode', 'distanceSource', 'distanceUnit', 'totalDistance', 'totalCost',
+          'totalDurationMin', 'routeCount', 'vehicleUtilizationPct', 'feasible',
+          'executionStatus', 'unsupportedConstraints', 'capacityViolations',
+          'errors', 'routes', 'history', 'log', 'createdAt'
+        ]) &&
+        data.ownerId == request.auth.uid &&
+        data.workspaceId == workspaceId &&
+        isValidId(data.ownerId) &&
+        isValidId(data.workspaceId) &&
+        isValidString(data.label, 1, 120) &&
+        data.algorithm in ['ortools', 'pyvrp', 'graph-matching', 'tabu', 'vns', 'hybrid', 'alns', 'clarke-wright', 'nearest-neighbor'] &&
+        (!('engineVersion' in data) || isValidString(data.engineVersion, 0, 64)) &&
+        isFiniteNumber(data.seconds, 0, 300) &&
+        isFiniteNumber(data.runtimeMs, 0, 600000) &&
+        isFiniteNumber(data.seed, -1000000000, 1000000000) &&
+        data.coordinateMode in ['planar', 'geo'] &&
+        data.distanceSource in ['euclidean', 'haversine', 'osrm'] &&
+        data.distanceUnit in ['units', 'km', 'mi'] &&
+        isFiniteNumber(data.totalDistance, 0, 100000000) &&
+        isFiniteNumber(data.totalCost, 0, 1000000000) &&
+        isFiniteNumber(data.totalDurationMin, 0, 10000000) &&
+        isFiniteNumber(data.routeCount, 0, 500) &&
+        isFiniteNumber(data.vehicleUtilizationPct, 0, 100) &&
+        data.feasible is bool &&
+        (!('executionStatus' in data) || data.executionStatus in ['running', 'completed', 'failed', 'infeasible', 'timed-out']) &&
+        (!('unsupportedConstraints' in data) || (data.unsupportedConstraints is list && data.unsupportedConstraints.size() <= 20 && (data.unsupportedConstraints.size() == 0 || data.unsupportedConstraints[0] is string))) &&
+        (!('capacityViolations' in data) || isFiniteNumber(data.capacityViolations, 0, 10000)) &&
+        data.errors is list && data.errors.size() <= 50 &&
+        (data.errors.size() == 0 || data.errors[0] is string) &&
+        data.routes is list && data.routes.size() <= 200 &&
+        (data.routes.size() == 0 || data.routes[0] is map) &&
+        data.history is list && data.history.size() <= 200 &&
+        (data.history.size() == 0 || data.history[0] is map) &&
+        data.log is list && data.log.size() <= 50 &&
+        (data.log.size() == 0 || data.log[0] is string) &&
+        data.createdAt is timestamp;
+    }
+
+    // Users (PII isolated to owner)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Workspaces
+    match /workspaces/{workspaceId} {
+      allow get: if isSignedIn() && isValidId(workspaceId) && (resource == null || existing().ownerId == request.auth.uid);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() &&
+        isValidId(workspaceId) &&
+        isValidWorkspace(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(workspaceId) &&
+        isValidWorkspace(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'description', 'coordinateMode', 'distanceUnit',
+          'costPerUnit', 'fixedVehicleCost', 'avgSpeedKmh', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(workspaceId) && existing().ownerId == request.auth.uid;
+
+      // Depots subcollection
+      match /depots/{depotId} {
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(depotId) &&
+          existing().ownerId == request.auth.uid && isOwnerOfWorkspace(workspaceId);
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedUser() &&
+          isValidId(workspaceId) && isValidId(depotId) &&
+          isValidDepot(incoming(), workspaceId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isOwnerOfWorkspace(workspaceId);
+        allow update: if isVerifiedUser() &&
+          isValidId(workspaceId) && isValidId(depotId) &&
+          isValidDepot(incoming(), workspaceId) &&
+          existing().ownerId == request.auth.uid &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'code', 'name', 'x', 'y', 'lat', 'lng', 'vehicles', 'capacity', 'address',
+            'operatingHoursStart', 'operatingHoursEnd', 'maxDailyOrders', 'active', 'updatedAt'
+          ]) &&
+          isOwnerOfWorkspace(workspaceId);
+        allow delete: if isVerifiedUser() && isValidId(workspaceId) && isValidId(depotId) &&
+          existing().ownerId == request.auth.uid && isOwnerOfWorkspace(workspaceId);
+      }
+
+      // Vehicles subcollection
+      match /vehicles/{vehicleId} {
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(vehicleId) &&
+          existing().ownerId == request.auth.uid && isOwnerOfWorkspace(workspaceId);
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedUser() &&
+          isValidId(workspaceId) && isValidId(vehicleId) &&
+          isValidVehicle(incoming(), workspaceId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isOwnerOfWorkspace(workspaceId);
+        allow update: if isVerifiedUser() &&
+          isValidId(workspaceId) && isValidId(vehicleId) &&
+          isValidVehicle(incoming(), workspaceId) &&
+          existing().ownerId == request.auth.uid &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'code', 'name', 'depotCode', 'vehicleType', 'capacity', 'costPerUnit', 'fixedCost', 'maxDistance',
+            'fuelType', 'mileageKmPerUnit', 'driverCostPerRoute', 'driverCostPerKm',
+            'maintenanceCostPerKm', 'otherExpensePerRoute', 'gpsLat', 'gpsLng', 'gpsUpdatedAt',
+            'active', 'updatedAt'
+          ]) &&
+          isOwnerOfWorkspace(workspaceId);
+        allow delete: if isVerifiedUser() && isValidId(workspaceId) && isValidId(vehicleId) &&
+          existing().ownerId == request.auth.uid && isOwnerOfWorkspace(workspaceId);
+      }
+
+      // Customers subcollection
+      match /customers/{customerId} {
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(customerId) &&
+          existing().ownerId == request.auth.uid && isOwnerOfWorkspace(workspaceId);
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedUser() &&
+          isValidId(workspaceId) && isValidId(customerId) &&
+          isValidCustomer(incoming(), workspaceId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isOwnerOfWorkspace(workspaceId);
+        allow update: if isVerifiedUser() &&
+          isValidId(workspaceId) && isValidId(customerId) &&
+          isValidCustomer(incoming(), workspaceId) &&
+          existing().ownerId == request.auth.uid &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'code', 'name', 'x', 'y', 'lat', 'lng', 'demand', 'eligibleDepots', 'address',
+            'timeWindowStart', 'timeWindowEnd', 'serviceDurationMin', 'priority', 'updatedAt'
+          ]) &&
+          isOwnerOfWorkspace(workspaceId);
+        allow delete: if isVerifiedUser() && isValidId(workspaceId) && isValidId(customerId) &&
+          existing().ownerId == request.auth.uid && isOwnerOfWorkspace(workspaceId);
+      }
+
+      // Optimization runs subcollection (immutable logs once created)
+      match /runs/{runId} {
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(runId) &&
+          existing().ownerId == request.auth.uid && isOwnerOfWorkspace(workspaceId);
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedUser() &&
+          isValidId(workspaceId) && isValidId(runId) &&
+          isValidRun(incoming(), workspaceId) &&
+          incoming().createdAt == request.time &&
+          isOwnerOfWorkspace(workspaceId);
+        allow update: if false;
+        allow delete: if isVerifiedUser() && isValidId(workspaceId) && isValidId(runId) &&
+          existing().ownerId == request.auth.uid && isOwnerOfWorkspace(workspaceId);
+      }
+    }
+  }
+}

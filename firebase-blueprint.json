@@ -1,0 +1,522 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private profile for an authenticated ROUTIX user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "User display name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200,
+          "description": "User email address (private)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated."
+        }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "Workspace": {
+      "title": "Workspace",
+      "description": "A ROUTIX logistics optimization workspace/project owned by a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "coordinateMode": {
+          "type": "string",
+          "enum": ["planar", "geo"]
+        },
+        "distanceUnit": {
+          "type": "string",
+          "enum": ["units", "km", "mi"]
+        },
+        "costPerUnit": {
+          "type": "number"
+        },
+        "fixedVehicleCost": {
+          "type": "number"
+        },
+        "avgSpeedKmh": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "coordinateMode",
+        "distanceUnit",
+        "costPerUnit",
+        "fixedVehicleCost",
+        "avgSpeedKmh",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Depot": {
+      "title": "Depot",
+      "description": "A distribution depot within a workspace.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "vehicles": {
+          "type": "number"
+        },
+        "capacity": {
+          "type": "number"
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "operatingHoursStart": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "operatingHoursEnd": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "maxDailyOrders": {
+          "type": "number"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "workspaceId",
+        "code",
+        "name",
+        "x",
+        "y",
+        "vehicles",
+        "capacity",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "An individual fleet vehicle assigned to a depot.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "depotCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "vehicleType": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "capacity": {
+          "type": "number"
+        },
+        "costPerUnit": {
+          "type": "number"
+        },
+        "fixedCost": {
+          "type": "number"
+        },
+        "maxDistance": {
+          "type": "number"
+        },
+        "fuelType": {
+          "type": "string",
+          "enum": ["diesel", "petrol", "cng", "ev"]
+        },
+        "mileageKmPerUnit": {
+          "type": "number"
+        },
+        "driverCostPerRoute": {
+          "type": "number"
+        },
+        "driverCostPerKm": {
+          "type": "number"
+        },
+        "maintenanceCostPerKm": {
+          "type": "number"
+        },
+        "otherExpensePerRoute": {
+          "type": "number"
+        },
+        "gpsLat": {
+          "type": "number"
+        },
+        "gpsLng": {
+          "type": "number"
+        },
+        "gpsUpdatedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "workspaceId",
+        "code",
+        "name",
+        "depotCode",
+        "capacity",
+        "costPerUnit",
+        "fixedCost",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "A delivery location/customer with demand and optional eligible depots.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "demand": {
+          "type": "number"
+        },
+        "eligibleDepots": {
+          "type": "array",
+          "description": "Optional list of up to 20 eligible depot codes."
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "timeWindowStart": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "timeWindowEnd": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "serviceDurationMin": {
+          "type": "number"
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["standard", "high", "critical"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "workspaceId",
+        "code",
+        "name",
+        "x",
+        "y",
+        "demand",
+        "eligibleDepots",
+        "priority",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OptimizationRun": {
+      "title": "OptimizationRun",
+      "description": "A saved MD-CVRP optimization result for history and comparison.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "algorithm": {
+          "type": "string",
+          "enum": ["ortools", "pyvrp", "graph-matching", "tabu", "vns", "hybrid", "alns", "clarke-wright", "nearest-neighbor"]
+        },
+        "engineVersion": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "seconds": {
+          "type": "number"
+        },
+        "runtimeMs": {
+          "type": "number"
+        },
+        "seed": {
+          "type": "number"
+        },
+        "coordinateMode": {
+          "type": "string",
+          "enum": ["planar", "geo"]
+        },
+        "distanceSource": {
+          "type": "string",
+          "enum": ["euclidean", "haversine", "osrm"]
+        },
+        "distanceUnit": {
+          "type": "string",
+          "enum": ["units", "km", "mi"]
+        },
+        "totalDistance": {
+          "type": "number"
+        },
+        "totalCost": {
+          "type": "number"
+        },
+        "totalDurationMin": {
+          "type": "number"
+        },
+        "routeCount": {
+          "type": "number"
+        },
+        "vehicleUtilizationPct": {
+          "type": "number"
+        },
+        "feasible": {
+          "type": "boolean"
+        },
+        "executionStatus": {
+          "type": "string",
+          "enum": ["running", "completed", "failed", "infeasible", "timed-out"]
+        },
+        "unsupportedConstraints": {
+          "type": "array"
+        },
+        "capacityViolations": {
+          "type": "number"
+        },
+        "errors": {
+          "type": "array"
+        },
+        "routes": {
+          "type": "array"
+        },
+        "history": {
+          "type": "array"
+        },
+        "log": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "workspaceId",
+        "label",
+        "algorithm",
+        "seconds",
+        "runtimeMs",
+        "seed",
+        "coordinateMode",
+        "distanceSource",
+        "distanceUnit",
+        "totalDistance",
+        "totalCost",
+        "totalDurationMin",
+        "routeCount",
+        "vehicleUtilizationPct",
+        "feasible",
+        "errors",
+        "routes",
+        "history",
+        "log",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles isolated to the owner."
+    },
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "User-owned ROUTIX routing workspaces."
+    },
+    "/workspaces/{workspaceId}/depots/{depotId}": {
+      "schema": { "$ref": "#/entities/Depot" },
+      "description": "Depots belonging to a workspace."
+    },
+    "/workspaces/{workspaceId}/vehicles/{vehicleId}": {
+      "schema": { "$ref": "#/entities/Vehicle" },
+      "description": "Individual fleet vehicles belonging to a workspace."
+    },
+    "/workspaces/{workspaceId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Customers/delivery stops belonging to a workspace."
+    },
+    "/workspaces/{workspaceId}/runs/{runId}": {
+      "schema": { "$ref": "#/entities/OptimizationRun" },
+      "description": "Optimization history runs belonging to a workspace."
+    }
+  }
+}
