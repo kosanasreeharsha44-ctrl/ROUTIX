@@ -436,7 +436,23 @@ async function runPythonAdapter(
     throw new Error(rawResult.error || `${labelAlg} solver returned an error.`);
   }
 
-  const routes = rawResult.routes ?? [];
+  const custServiceByCode = new Map(
+    input.customers.map((c) => [c.code, c.serviceDurationMin && c.serviceDurationMin > 0 ? c.serviceDurationMin : 0]),
+  );
+  const routes = (rawResult.routes ?? []).map((rt) => {
+    let routeSvcMin = 0;
+    const enrichedStops = (rt.stops ?? []).map((st) => {
+      const svcMin = custServiceByCode.get(st.code) ?? 0;
+      routeSvcMin += svcMin;
+      return svcMin > 0 ? { ...st, serviceDurationMin: svcMin } : st;
+    });
+    return {
+      ...rt,
+      stops: enrichedStops,
+      durationMin: Number(((rt.durationMin ?? 0) + routeSvcMin).toFixed(2)),
+      ...(routeSvcMin > 0 ? { serviceDurationMin: Number(routeSvcMin.toFixed(1)) } : {}),
+    };
+  });
   const unassigned = rawResult.unassigned_customers ?? [];
   const runtimeMs = Math.max(1, Date.now() - startTime);
   const totalDemandServed = routes.reduce((acc, r) => acc + r.load, 0);

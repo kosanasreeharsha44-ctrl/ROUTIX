@@ -20,12 +20,6 @@ interface ResultsViewProps {
 }
 
 function rankKey(run: OptimizationRun): [number, number, number, number, number] {
-  // Lower tuple is better:
-  // 0: feasible first (0 feasible, 1 infeasible)
-  // 1: unassigned count
-  // 2: constraint violation count
-  // 3: total route distance
-  // 4: runtimeMs tie-break
   return [
     run.feasible ? 0 : 1,
     run.unassignedCustomers.length,
@@ -44,6 +38,19 @@ function compareRuns(a: OptimizationRun, b: OptimizationRun): number {
   return 0;
 }
 
+const formatExecTime = (ms: number): string =>
+  ms < 1000 ? `${Math.round(ms)}ms` : `${(ms / 1000).toFixed(3)}s`;
+
+const formatTravelTime = (minutes: number): string => {
+  const sec = Math.max(0, Math.round(minutes * 60));
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  return h > 0
+    ? `${h}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`
+    : `${m}m ${String(s).padStart(2, '0')}s`;
+};
+
 export function ResultsView({
   depots,
   customers,
@@ -57,10 +64,8 @@ export function ResultsView({
   const sorted = [...executed].sort((a, b) => compareRuns(a.run!, b.run!));
   const bestEntry = sorted.length > 0 ? sorted[0] : null;
   const worstEntry = sorted.length >= 2 ? sorted[sorted.length - 1] : null;
-
   const activeRunForAnalytics = bestEntry?.run ?? latestRun;
 
-  // Build data-driven comparative analysis statements from real deltas
   const insights: string[] = [];
   if (bestEntry?.run && worstEntry?.run) {
     const b = bestEntry.run;
@@ -70,25 +75,19 @@ export function ResultsView({
 
     if (b.feasible && !w.feasible) {
       insights.push(
-        `Constraint feasibility: ${bestEntry.shortName} produced a feasible plan covering all constraints, whereas ${worstEntry.shortName} was infeasible (${w.unassignedCustomers.length} unassigned customer(s), ${w.errors.length} constraint issue(s)).`,
+        `${bestEntry.shortName} was feasible; ${worstEntry.shortName} dropped ${w.unassignedCustomers.length} stops (${w.errors.length} issues).`,
       );
     } else if (!b.feasible && !w.feasible) {
       insights.push(
-        `Feasibility warning: Neither ${bestEntry.shortName} nor ${worstEntry.shortName} satisfied all constraints. ${bestEntry.shortName} ranked highest because it had fewer unassigned stops (${b.unassignedCustomers.length} vs ${w.unassignedCustomers.length}) or lower constraint violations (${b.errors.length} vs ${w.errors.length}).`,
+        `Neither met all constraints (${bestEntry.shortName}: ${b.unassignedCustomers.length} dropped vs ${worstEntry.shortName}: ${w.unassignedCustomers.length} dropped).`,
       );
     } else {
-      insights.push(
-        `Constraint handling: Both ${bestEntry.shortName} and ${worstEntry.shortName} satisfied all active capacity and depot eligibility constraints with zero unassigned customers.`,
-      );
+      insights.push(`Both satisfied all constraints with zero unassigned stops.`);
     }
 
     if (Math.abs(distDiff) > 0.01) {
       insights.push(
-        `Route efficiency: ${bestEntry.shortName} achieved ${b.totalDistance.toFixed(2)} ${b.distanceUnit} compared with ${w.totalDistance.toFixed(2)} ${w.distanceUnit} for ${worstEntry.shortName} — saving ${Math.abs(distDiff).toFixed(2)} ${b.distanceUnit} (${Math.abs(distPct).toFixed(1)}% ${distDiff >= 0 ? 'shorter' : 'longer'}).`,
-      );
-    } else {
-      insights.push(
-        `Route efficiency: Both algorithms converged to virtually identical total route distance (${b.totalDistance.toFixed(2)} ${b.distanceUnit}).`,
+        `Distance: ${b.totalDistance.toFixed(2)} vs ${w.totalDistance.toFixed(2)} ${b.distanceUnit} (${Math.abs(distPct).toFixed(1)}% ${distDiff >= 0 ? 'shorter' : 'longer'}).`,
       );
     }
 
@@ -99,116 +98,94 @@ export function ResultsView({
       const wCost = w.costSummary?.totalEstimatedCost ?? w.totalCost;
       const cDiff = wCost - bCost;
       insights.push(
-        `Operational cost: ${bestEntry.shortName} estimated ${formatINR(bCost)} versus ${formatINR(wCost)} for ${worstEntry.shortName} (${cDiff >= 0 ? `${formatINR(cDiff)} lower` : `${formatINR(Math.abs(cDiff))} higher`}).`,
+        `Cost: ${formatINR(bCost)} vs ${formatINR(wCost)} (${cDiff >= 0 ? `${formatINR(cDiff)} lower` : `${formatINR(Math.abs(cDiff))} higher`}).`,
       );
     }
 
-    const utilDiff = b.vehicleUtilizationPct - w.vehicleUtilizationPct;
     insights.push(
-      `Fleet utilisation: ${bestEntry.shortName} deployed ${b.routeCount} vehicle(s) at ${b.vehicleUtilizationPct.toFixed(1)}% capacity utilisation vs. ${w.routeCount} vehicle(s) at ${w.vehicleUtilizationPct.toFixed(1)}% for ${worstEntry.shortName} (${utilDiff >= 0 ? '+' : ''}${utilDiff.toFixed(1)} pp).`,
+      `Travel time: ${formatTravelTime(b.totalDurationMin)} vs ${formatTravelTime(w.totalDurationMin)} · Exec: ${formatExecTime(b.runtimeMs)} vs ${formatExecTime(w.runtimeMs)}.`,
     );
-
-    const timeRatio = w.runtimeMs > 0 ? b.runtimeMs / w.runtimeMs : 1;
-    if (b.runtimeMs <= w.runtimeMs) {
-      insights.push(
-        `Execution time: ${bestEntry.shortName} was also faster (${(b.runtimeMs / 1000).toFixed(2)}s vs ${(w.runtimeMs / 1000).toFixed(2)}s).`,
-      );
-    } else {
-      insights.push(
-        `Execution time tradeoff: ${bestEntry.shortName} required ${(b.runtimeMs / 1000).toFixed(2)}s vs ${(w.runtimeMs / 1000).toFixed(2)}s for ${worstEntry.shortName} (${timeRatio.toFixed(1)}× runtime) to find its stronger solution.`,
-      );
-    }
   }
 
-  const renderMetricCard = (
-    title: string,
-    entry: AlgorithmComparisonEntry,
-    isBest: boolean,
-  ) => {
+  const renderMetricCard = (title: string, entry: AlgorithmComparisonEntry, isBest: boolean) => {
     const r = entry.run!;
     const hasCost = r.costSummary ? r.costSummary.configuredRoutes > 0 : r.totalCost > 0;
     const served = r.routes.reduce((s, rt) => s + rt.customers.length, 0);
     return (
       <div
-        className={`flex flex-col border p-5 ${
-          isBest
-            ? 'border-white bg-[#101010]'
-            : 'border-neutral-800 bg-[#0d0d0d]'
+        className={`flex flex-col rounded-xl border p-5 ${
+          isBest ? 'border-zinc-700 bg-[#121216]' : 'border-zinc-800/80 bg-[#101013]'
         }`}
       >
-        <div className="flex items-start justify-between gap-2 border-b border-neutral-800 pb-3">
+        <div className="flex items-start justify-between gap-2 border-b border-zinc-800/70 pb-3.5">
           <div>
-            <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-neutral-400">
-              {isBest && <Trophy className="h-3.5 w-3.5 text-white" />}
+            <div className="flex items-center gap-1.5 text-[11px] text-zinc-400">
+              {isBest && <Trophy className="h-3.5 w-3.5 text-zinc-100" />}
               <span>{title}</span>
             </div>
-            <div className="mt-1 text-lg font-semibold text-white">{entry.name}</div>
+            <div className="mt-1 text-base font-semibold text-zinc-50">{entry.name}</div>
           </div>
           <span
             className={`inline-flex shrink-0 items-center gap-1 text-xs font-medium ${
-              r.feasible ? 'text-white' : 'text-red-400'
+              r.feasible ? 'text-emerald-400' : 'text-red-400'
             }`}
           >
-            {r.feasible ? (
-              <CheckCircle2 className="h-3.5 w-3.5" />
-            ) : (
-              <AlertTriangle className="h-3.5 w-3.5" />
-            )}
+            {r.feasible ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
             {r.feasible ? 'Feasible' : 'Infeasible'}
           </span>
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-4 text-xs sm:grid-cols-3">
           <div>
-            <div className="text-neutral-500">Total Distance</div>
-            <div className="mt-0.5 font-mono text-base font-semibold text-white tabular">
+            <div className="text-[11px] text-zinc-500">Distance</div>
+            <div className="mt-0.5 font-mono text-base font-semibold text-zinc-50 tabular">
               {r.totalDistance.toFixed(2)} {r.distanceUnit}
             </div>
           </div>
           <div>
-            <div className="text-neutral-500">Operational Cost</div>
-            <div className="mt-0.5 font-mono text-base font-semibold text-white tabular">
+            <div className="text-[11px] text-zinc-500">Cost</div>
+            <div className="mt-0.5 font-mono text-base font-semibold text-zinc-50 tabular">
               {hasCost ? formatINR(r.costSummary?.totalEstimatedCost ?? r.totalCost) : '—'}
             </div>
           </div>
           <div>
-            <div className="text-neutral-500">Execution Time</div>
-            <div className="mt-0.5 font-mono text-base font-semibold text-white tabular">
-              {(r.runtimeMs / 1000).toFixed(2)}s
+            <div className="text-[11px] text-zinc-500">Execution</div>
+            <div className="mt-0.5 font-mono text-base font-semibold text-zinc-50 tabular">
+              {formatExecTime(r.runtimeMs)}
             </div>
           </div>
           <div>
-            <div className="text-neutral-500">Vehicles Used</div>
-            <div className="mt-0.5 font-mono text-sm font-semibold text-neutral-200 tabular">
+            <div className="text-[11px] text-zinc-500">Travel Time</div>
+            <div className="mt-0.5 font-mono text-sm font-medium text-zinc-200 tabular">
+              {formatTravelTime(r.totalDurationMin)}
+            </div>
+          </div>
+          <div>
+            <div className="text-[11px] text-zinc-500">Vehicles</div>
+            <div className="mt-0.5 font-mono text-sm font-medium text-zinc-200 tabular">
               {r.routeCount}
             </div>
           </div>
           <div>
-            <div className="text-neutral-500">Customers Served</div>
-            <div className="mt-0.5 font-mono text-sm font-semibold text-neutral-200 tabular">
-              {served} / {customers.length}
-            </div>
-          </div>
-          <div>
-            <div className="text-neutral-500">Capacity Utilisation</div>
-            <div className="mt-0.5 font-mono text-sm font-semibold text-neutral-200 tabular">
-              {r.vehicleUtilizationPct.toFixed(1)}%
+            <div className="text-[11px] text-zinc-500">Served / Util.</div>
+            <div className="mt-0.5 font-mono text-sm font-medium text-zinc-200 tabular">
+              {served}/{customers.length} · {r.vehicleUtilizationPct.toFixed(0)}%
             </div>
           </div>
         </div>
 
-        <div className="mt-5 flex items-center justify-between border-t border-neutral-800/80 pt-3">
-          <span className="font-mono text-[11px] text-neutral-500">
-            Unassigned: {r.unassignedCustomers.length} · Violations: {r.errors.length}
+        <div className="mt-5 flex items-center justify-between border-t border-zinc-800/70 pt-3">
+          <span className="font-mono text-[11px] text-zinc-500">
+            Dropped {r.unassignedCustomers.length} · Viol. {r.errors.length}
           </span>
           <button
             onClick={() => {
               onInspectRun(r);
               onNavigate('optimize');
             }}
-            className="border border-neutral-700 px-3 py-1.5 text-[11px] text-neutral-200 transition hover:bg-neutral-800"
+            className="rounded-lg border border-zinc-800 px-3 py-1.5 text-[11px] font-medium text-zinc-200 transition hover:border-zinc-600 hover:bg-zinc-800/70"
           >
-            Inspect Routes
+            Inspect
           </button>
         </div>
       </div>
@@ -216,89 +193,72 @@ export function ResultsView({
   };
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col justify-between gap-4 border-b border-neutral-800 pb-5 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-white">
-            Final Results &amp; Best / Worst Analysis
-          </h1>
-          <p className="mt-1 text-sm text-neutral-400">
-            Comparative ranking derived strictly from executed algorithm results, paired with fleet analytics.
-          </p>
-        </div>
+    <div className="space-y-6">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <h1 className="text-xl font-semibold tracking-tight text-zinc-50">Results</h1>
         <button
           onClick={() => onNavigate('compare')}
-          className="flex shrink-0 items-center gap-1.5 border border-neutral-700 px-3.5 py-2 text-xs font-medium text-neutral-200 transition hover:bg-neutral-900 whitespace-nowrap"
+          className="flex shrink-0 items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900/60 px-3.5 py-2 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-zinc-800/70 whitespace-nowrap"
         >
-          Algorithm Comparison
+          Compare
           <ArrowRight className="h-3.5 w-3.5" />
         </button>
       </div>
 
       {comparisonStale && executed.length > 0 && (
-        <div className="flex items-center gap-2.5 border border-amber-900/70 bg-amber-950/20 px-4 py-3 text-xs text-amber-200">
+        <div className="flex items-center gap-2.5 rounded-xl border border-amber-900/50 bg-amber-950/15 px-4 py-3 text-xs text-amber-300">
           <AlertTriangle className="h-4 w-4 shrink-0" />
-          Dataset changed since the comparison was executed. Re-run all 6 algorithms on Page 4 to refresh rankings.
+          Data changed since last benchmark. Re-run Compare to refresh rankings.
         </div>
       )}
 
       {bestEntry && worstEntry ? (
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            {renderMetricCard('Best Performing Algorithm', bestEntry, true)}
-            {renderMetricCard('Worst Performing Executed Algorithm', worstEntry, false)}
+            {renderMetricCard('Best', bestEntry, true)}
+            {renderMetricCard('Worst', worstEntry, false)}
           </div>
 
-          <div className="border border-neutral-800 bg-[#0d0d0d] p-5">
-            <h2 className="border-b border-neutral-800 pb-3 text-sm font-semibold text-white">
-              Why {bestEntry.shortName} Outperformed {worstEntry.shortName}
+          <div className="rounded-xl border border-zinc-800/80 bg-[#101013] p-5">
+            <h2 className="border-b border-zinc-800/70 pb-3 text-xs font-medium text-zinc-200">
+              {bestEntry.shortName} vs. {worstEntry.shortName}
             </h2>
-            <ul className="mt-4 space-y-2.5 text-xs leading-relaxed text-neutral-300">
+            <ul className="mt-3 divide-y divide-zinc-800/50 text-xs text-zinc-300">
               {insights.map((line, i) => (
-                <li key={i} className="border-b border-neutral-800/60 pb-2.5 last:border-b-0 last:pb-0">
+                <li key={i} className="py-2.5 first:pt-1 last:pb-0">
                   {line}
                 </li>
               ))}
             </ul>
             {comparison.some((c) => c.status === 'error') && (
-              <p className="mt-4 border-t border-neutral-800 pt-3 text-[11px] text-amber-300">
-                Note: Excluded from best/worst ranking (did not complete):{' '}
-                {comparison
-                  .filter((c) => c.status === 'error')
-                  .map((c) => c.shortName)
-                  .join(', ')}
-                .
+              <p className="mt-3 border-t border-zinc-800/70 pt-3 text-[11px] text-amber-300">
+                Excluded (did not run): {comparison.filter((c) => c.status === 'error').map((c) => c.shortName).join(', ')}
               </p>
             )}
           </div>
         </div>
       ) : (
-        <div className="border border-neutral-800 bg-[#0d0d0d] p-7">
-          <h2 className="text-sm font-semibold text-white">
-            Best vs. Worst comparison not yet available
-          </h2>
-          <p className="mt-1.5 text-xs text-neutral-400">
-            Execute at least two algorithms on Page 4 (Algorithm Comparison) to compute a data-driven ranking with real distance, cost, utilisation, feasibility, and runtime deltas.
-          </p>
+        <div className="flex flex-col items-start justify-between gap-4 rounded-xl border border-zinc-800/80 bg-[#101013] p-5 sm:flex-row sm:items-center">
+          <div>
+            <div className="text-sm font-medium text-zinc-100">No comparison yet</div>
+            <p className="mt-1 text-xs text-zinc-500">Run at least two algorithms to rank best vs. worst.</p>
+          </div>
           <button
             onClick={() => onNavigate('compare')}
-            className="mt-4 inline-flex items-center gap-2 bg-white px-4 py-2 text-xs font-semibold text-black transition hover:bg-neutral-200"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-zinc-100 px-4 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-white whitespace-nowrap"
           >
-            Go to Algorithm Comparison
+            Go to Compare
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
       )}
 
-      {/* Preserved Fleet Analytics Section (anchored to best or latest run) */}
-      <div className="border-t border-neutral-800 pt-6">
-        <AnalyticsView
-          depots={depots}
-          customers={customers}
-          latestRun={activeRunForAnalytics}
-          onRunOptimize={() => onNavigate('optimize')}
-        />
-      </div>
+      <AnalyticsView
+        depots={depots}
+        customers={customers}
+        latestRun={activeRunForAnalytics}
+        onRunOptimize={() => onNavigate('optimize')}
+      />
     </div>
   );
 }

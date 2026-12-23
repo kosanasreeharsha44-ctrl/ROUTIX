@@ -29,6 +29,9 @@ interface SettingsViewProps {
   onPushToCloud: () => void;
 }
 
+const inputCls =
+  'w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-600 transition focus:border-zinc-500 focus:outline-none';
+
 export function SettingsView({
   workspace,
   workspaces,
@@ -53,7 +56,6 @@ export function SettingsView({
   const [distanceUnit, setDistanceUnit] = useState<DistanceUnit>(workspace.distanceUnit);
   const [savedMsg, setSavedMsg] = useState('');
 
-  // Fuel price state (manual verified ₹/unit entries)
   const [fuelInputs, setFuelInputs] = useState<Record<FuelType, string>>({
     diesel: fuelConfig.prices.diesel != null ? String(fuelConfig.prices.diesel) : '',
     petrol: fuelConfig.prices.petrol != null ? String(fuelConfig.prices.petrol) : '',
@@ -102,7 +104,7 @@ export function SettingsView({
       distanceUnit,
       updatedAt: new Date().toISOString(),
     });
-    setSavedMsg('Saved.');
+    setSavedMsg('Saved');
     setTimeout(() => setSavedMsg(''), 2500);
   };
 
@@ -122,18 +124,18 @@ export function SettingsView({
     const hasAny = Object.values(prices).some((v) => v != null);
     if (!hasAny) {
       onUpdateFuelConfig(createEmptyFuelPriceConfig());
-      setFuelStatusMsg('Cleared fuel rates.');
+      setFuelStatusMsg('Cleared');
       return;
     }
     onUpdateFuelConfig({
       prices,
       source: 'manual',
-      sourceName: 'Manual entry (verified by user)',
+      sourceName: 'Manual entry',
       location: fuelLocation.trim() || undefined,
       lastUpdated: new Date().toISOString(),
       note: 'Estimated costs use these user-entered ₹/unit prices.',
     });
-    setFuelStatusMsg('Saved manual ₹ fuel rates.');
+    setFuelStatusMsg('Saved');
     setTimeout(() => setFuelStatusMsg(''), 3000);
   };
 
@@ -152,7 +154,7 @@ export function SettingsView({
     setFuelInputs({ diesel: '', petrol: '', cng: '', ev: '' });
     setFuelLocation('');
     onUpdateFuelConfig(createEmptyFuelPriceConfig());
-    setFuelStatusMsg('Fuel prices reset to unconfigured.');
+    setFuelStatusMsg('Reset');
   };
 
   const handleCreate = (e: FormEvent) => {
@@ -164,103 +166,99 @@ export function SettingsView({
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-neutral-800 pb-5">
-        <h1 className="text-2xl font-semibold tracking-tight text-white">Settings</h1>
-      </div>
+      <h1 className="text-xl font-semibold tracking-tight text-zinc-50">Settings</h1>
 
-      {/* INR Fuel Price Configuration */}
-      <form onSubmit={handleSaveFuel} className="space-y-4 border border-neutral-800 bg-[#0d0d0d] p-6 text-xs">
-        <div className="flex flex-col justify-between gap-3 border-b border-neutral-800 pb-3 sm:flex-row sm:items-center">
+      {/* Fuel Prices */}
+      <form onSubmit={handleSaveFuel} className="space-y-4 rounded-xl border border-zinc-800/80 bg-[#101013] p-5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800/70 pb-3">
           <div className="flex items-center gap-2">
-            <Fuel className="h-4 w-4 text-neutral-300" />
-            <h2 className="text-sm font-semibold text-white">Fuel Price Configuration (₹ / unit)</h2>
+            <Fuel className="h-4 w-4 text-zinc-400" />
+            <h2 className="text-xs font-medium text-zinc-200">Fuel Prices (₹ / unit)</h2>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => void handleRefreshLiveFuel()}
               disabled={fetchingFuel}
-              className="flex items-center gap-1.5 border border-neutral-700 px-3 py-1.5 text-neutral-200 hover:bg-neutral-900 disabled:opacity-40"
+              className="flex items-center gap-1.5 rounded-lg border border-zinc-800 px-3 py-1.5 text-xs text-zinc-200 transition hover:border-zinc-700 hover:bg-zinc-800/70 disabled:opacity-40 whitespace-nowrap"
             >
               <RefreshCw className={`h-3 w-3 ${fetchingFuel ? 'animate-spin' : ''}`} />
-              Fetch Live API
+              Refresh Live
             </button>
             <button
               type="button"
               onClick={handleClearFuel}
-              className="border border-neutral-800 px-3 py-1.5 text-neutral-400 hover:border-neutral-600 hover:text-white"
+              className="rounded-lg border border-zinc-800/80 px-3 py-1.5 text-xs text-zinc-400 transition hover:text-zinc-100"
             >
               Clear
             </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-5">
           {FUEL_TYPES.map((ft) => (
             <label key={ft.id} className="block">
-              <span className="mb-1 block text-neutral-400">
+              <span className="mb-1 block text-[11px] text-zinc-500">
                 {ft.label} (₹/{ft.unit})
               </span>
               <input
                 type="number"
                 min="0"
                 step="0.01"
-                placeholder="Not set"
+                placeholder="—"
                 value={fuelInputs[ft.id]}
                 onChange={(e) => setFuelInputs({ ...fuelInputs, [ft.id]: e.target.value })}
-                className="w-full border border-neutral-700 bg-[#070707] px-2.5 py-2 font-mono text-white placeholder:text-neutral-600 focus:border-white focus:outline-none"
+                className={`${inputCls} font-mono`}
               />
             </label>
           ))}
-          <label className="block">
-            <span className="mb-1 block text-neutral-400">City / State</span>
+          <label className="block col-span-2 sm:col-span-1">
+            <span className="mb-1 block text-[11px] text-zinc-500">Location</span>
             <input
               value={fuelLocation}
               onChange={(e) => setFuelLocation(e.target.value)}
-              placeholder="e.g. Bengaluru, KA"
-              className="w-full border border-neutral-700 bg-[#070707] px-2.5 py-2 text-white placeholder:text-neutral-600 focus:border-white focus:outline-none"
+              placeholder="City, State"
+              className={inputCls}
             />
           </label>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-800 pt-3">
-          <div className="space-y-0.5 text-[11px] text-neutral-400">
-            <div>
-              Source:{' '}
-              <span className="font-mono text-neutral-200">{fuelConfig.sourceName}</span>
-              {fuelConfig.location ? ` · ${fuelConfig.location}` : ''}
-              {fuelConfig.lastUpdated
-                ? ` · Updated ${new Date(fuelConfig.lastUpdated).toLocaleString('en-IN')}`
-                : ''}
-            </div>
-            {fuelStatusMsg && <div className="text-neutral-200">{fuelStatusMsg}</div>}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800/70 pt-3">
+          <div className="text-[11px] text-zinc-500">
+            <span>{fuelConfig.sourceName}</span>
+            {fuelConfig.location ? ` · ${fuelConfig.location}` : ''}
+            {fuelStatusMsg && <span className="ml-2 text-emerald-400">{fuelStatusMsg}</span>}
           </div>
-          <button type="submit" className="bg-white px-4 py-2 font-semibold text-black hover:bg-neutral-200">
-            Save Fuel Rates
+          <button
+            type="submit"
+            className="rounded-lg bg-zinc-100 px-4 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-white"
+          >
+            Save
           </button>
         </div>
       </form>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <form onSubmit={handleSave} className="space-y-4 border border-neutral-800 bg-[#0d0d0d] p-6 text-xs">
-          <h2 className="border-b border-neutral-800 pb-3 text-sm font-semibold text-white">
-            Workspace Parameters
+        {/* Workspace Parameters */}
+        <form onSubmit={handleSave} className="space-y-4 rounded-xl border border-zinc-800/80 bg-[#101013] p-5 text-xs">
+          <h2 className="border-b border-zinc-800/70 pb-3 text-xs font-medium text-zinc-200">
+            Parameters
           </h2>
           <label className="block">
-            <span className="mb-1 block text-neutral-400">Workspace Name</span>
+            <span className="mb-1 block text-[11px] text-zinc-500">Workspace Name</span>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full border border-neutral-700 bg-[#070707] px-3 py-2 text-white focus:border-white focus:outline-none"
+              className={inputCls}
             />
           </label>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
             <label className="block">
-              <span className="mb-1 block text-neutral-400">Distance Unit</span>
+              <span className="mb-1 block text-[11px] text-zinc-500">Unit</span>
               <select
                 value={distanceUnit}
                 onChange={(e) => setDistanceUnit(e.target.value as DistanceUnit)}
-                className="w-full border border-neutral-700 bg-[#070707] px-2.5 py-2 text-white focus:border-white focus:outline-none"
+                className={inputCls}
               >
                 <option value="units">units</option>
                 <option value="km">km</option>
@@ -268,114 +266,122 @@ export function SettingsView({
               </select>
             </label>
             <label className="block">
-              <span className="mb-1 block text-neutral-400">Fallback ₹/dist</span>
+              <span className="mb-1 block text-[11px] text-zinc-500">₹ / dist</span>
               <input
                 type="number"
                 min="0"
                 step="any"
                 value={costPerUnit}
                 onChange={(e) => setCostPerUnit(e.target.value)}
-                className="w-full border border-neutral-700 bg-[#070707] px-2.5 py-2 font-mono text-white focus:border-white focus:outline-none"
+                className={`${inputCls} font-mono`}
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-neutral-400">Fixed Cost (₹)</span>
+              <span className="mb-1 block text-[11px] text-zinc-500">Fixed (₹)</span>
               <input
                 type="number"
                 min="0"
                 step="any"
                 value={fixedVehicleCost}
                 onChange={(e) => setFixedVehicleCost(e.target.value)}
-                className="w-full border border-neutral-700 bg-[#070707] px-2.5 py-2 font-mono text-white focus:border-white focus:outline-none"
+                className={`${inputCls} font-mono`}
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-neutral-400">Avg Speed (km/h)</span>
+              <span className="mb-1 block text-[11px] text-zinc-500">Speed (km/h)</span>
               <input
                 type="number"
                 min="1"
                 step="any"
                 value={avgSpeedKmh}
                 onChange={(e) => setAvgSpeedKmh(e.target.value)}
-                className="w-full border border-neutral-700 bg-[#070707] px-2.5 py-2 font-mono text-white focus:border-white focus:outline-none"
+                className={`${inputCls} font-mono`}
               />
             </label>
           </div>
-          <div className="flex items-center justify-between pt-2">
-            <span className="text-neutral-300">{savedMsg}</span>
-            <button type="submit" className="bg-white px-4 py-2 font-semibold text-black hover:bg-neutral-200">
-              Save Parameters
+          <div className="flex items-center justify-between pt-1">
+            <span className="text-[11px] text-emerald-400">{savedMsg}</span>
+            <button
+              type="submit"
+              className="rounded-lg bg-zinc-100 px-4 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-white"
+            >
+              Save
             </button>
           </div>
         </form>
 
-        <div className="space-y-4 border border-neutral-800 bg-[#0d0d0d] p-6 text-xs">
-          <h2 className="border-b border-neutral-800 pb-3 text-sm font-semibold text-white">
-            Cloud Sync
-          </h2>
-          {user ? (
-            <div className="space-y-4">
-              <div className="border border-neutral-800 bg-[#070707] p-4">
-                <div className="font-semibold text-white">{user.displayName || 'Account'}</div>
-                <div className="mt-0.5 font-mono text-neutral-400">{user.email}</div>
+        {/* Cloud Sync */}
+        <div className="flex flex-col justify-between space-y-4 rounded-xl border border-zinc-800/80 bg-[#101013] p-5 text-xs">
+          <div>
+            <h2 className="border-b border-zinc-800/70 pb-3 text-xs font-medium text-zinc-200">
+              Account &amp; Sync
+            </h2>
+            {user ? (
+              <div className="mt-4">
+                <div className="font-medium text-zinc-100">{user.displayName || 'Account'}</div>
+                <div className="mt-0.5 font-mono text-[11px] text-zinc-500">{user.email}</div>
               </div>
-              <div className="flex flex-wrap gap-2">
+            ) : (
+              <p className="mt-4 text-zinc-400">
+                Sign in with Google to sync workspaces and runs across devices.
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2 pt-2">
+            {user ? (
+              <>
                 <button
                   onClick={onPushToCloud}
                   disabled={syncing}
-                  className="flex items-center gap-2 bg-white px-4 py-2 font-semibold text-black hover:bg-neutral-200 disabled:opacity-40"
+                  className="flex items-center gap-1.5 rounded-lg bg-zinc-100 px-4 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-white disabled:opacity-40"
                 >
                   <CloudUpload className="h-3.5 w-3.5" />
-                  {syncing ? 'Syncing…' : 'Sync to Cloud'}
+                  {syncing ? 'Syncing…' : 'Sync Now'}
                 </button>
                 <button
                   onClick={onSignOut}
-                  className="flex items-center gap-2 border border-neutral-700 px-4 py-2 text-neutral-200 hover:bg-neutral-900"
+                  className="flex items-center gap-1.5 rounded-lg border border-zinc-800 px-4 py-1.5 text-xs text-zinc-300 transition hover:border-zinc-700 hover:bg-zinc-800/70"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   Sign Out
                 </button>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <p className="text-neutral-400">
-                Sign in with Google to persist workspaces and runs in Cloud Firestore.
-              </p>
+              </>
+            ) : (
               <button
                 onClick={onSignIn}
-                className="flex items-center gap-2 bg-white px-4 py-2 font-semibold text-black hover:bg-neutral-200"
+                className="flex items-center gap-1.5 rounded-lg bg-zinc-100 px-4 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-white"
               >
                 <LogIn className="h-3.5 w-3.5" />
                 Sign In with Google
               </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
 
-      <div className="border border-neutral-800 bg-[#0d0d0d] p-6 text-xs">
-        <div className="border-b border-neutral-800 pb-3">
-          <h2 className="text-sm font-semibold text-white">Workspaces</h2>
-        </div>
+      {/* Workspaces */}
+      <div className="rounded-xl border border-zinc-800/80 bg-[#101013] p-5 text-xs">
+        <h2 className="border-b border-zinc-800/70 pb-3 text-xs font-medium text-zinc-200">
+          Workspaces
+        </h2>
 
-        <div className="mt-4 divide-y divide-neutral-800/80 border border-neutral-800">
+        <div className="mt-2 divide-y divide-zinc-800/50">
           {workspaces.map((ws) => (
-            <div key={ws.id} className="flex items-center justify-between gap-4 px-4 py-3">
+            <div key={ws.id} className="flex items-center justify-between gap-4 py-3">
               <div>
-                <div className="font-medium text-white">
+                <div className="font-medium text-zinc-100">
                   {ws.name}
-                  {ws.id === workspace.id && <span className="ml-2 font-mono text-[10px] text-neutral-400">· Active</span>}
+                  {ws.id === workspace.id && <span className="ml-2 text-[11px] font-normal text-emerald-400">· Active</span>}
                 </div>
-                <div className="mt-0.5 font-mono text-[11px] text-neutral-500">
+                <div className="mt-0.5 font-mono text-[11px] text-zinc-500">
                   {ws.coordinateMode} · {ws.distanceUnit} · {ws.synced ? 'Cloud' : 'Local'}
                 </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex shrink-0 items-center gap-2">
                 {ws.id !== workspace.id && (
                   <button
                     onClick={() => onSwitchWorkspace(ws.id)}
-                    className="border border-neutral-700 px-3 py-1 text-neutral-200 hover:bg-neutral-800"
+                    className="rounded-lg border border-zinc-800 px-3 py-1 text-[11px] text-zinc-300 transition hover:border-zinc-600 hover:bg-zinc-800/70 hover:text-zinc-100"
                   >
                     Open
                   </button>
@@ -384,7 +390,7 @@ export function SettingsView({
                   <button
                     onClick={() => onDeleteWorkspace(ws.id)}
                     aria-label={`Delete workspace ${ws.name}`}
-                    className="p-1 text-neutral-500 hover:text-red-400"
+                    className="rounded-md p-1.5 text-zinc-500 transition hover:bg-red-950/50 hover:text-red-400"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -394,53 +400,40 @@ export function SettingsView({
           ))}
         </div>
 
-        <form onSubmit={handleCreate} className="mt-4 flex flex-wrap items-center gap-2">
+        <form onSubmit={handleCreate} className="mt-4 flex flex-wrap items-center gap-2 border-t border-zinc-800/70 pt-4">
           <input
             value={newWsName}
             onChange={(e) => setNewWsName(e.target.value)}
             placeholder="New workspace name…"
-            className="w-64 border border-neutral-700 bg-[#070707] px-3 py-2 text-white placeholder:text-neutral-500 focus:border-white focus:outline-none"
+            className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-500 focus:outline-none sm:w-64"
           />
           <select
             value={newWsMode}
             onChange={(e) => setNewWsMode(e.target.value as CoordinateMode)}
-            className="border border-neutral-700 bg-[#070707] px-3 py-2 text-white focus:border-white focus:outline-none"
+            className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 focus:border-zinc-500 focus:outline-none"
           >
             <option value="geo">Geographic (Lat/Lng)</option>
             <option value="planar">Planar (X/Y)</option>
           </select>
-          <button type="submit" className="flex items-center gap-1.5 bg-white px-4 py-2 font-semibold text-black hover:bg-neutral-200">
+          <button
+            type="submit"
+            className="flex items-center gap-1.5 rounded-lg bg-zinc-100 px-4 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-white"
+          >
             <Plus className="h-3.5 w-3.5" />
             Create
           </button>
         </form>
       </div>
 
-      <div className="border border-neutral-800 bg-[#0d0d0d] p-6 text-xs">
-        <h2 className="border-b border-neutral-800 pb-3 text-sm font-semibold text-white">
-          Runtime Configuration
-        </h2>
-        <div className="mt-4 grid grid-cols-1 gap-2 font-mono text-[11px] text-neutral-300 md:grid-cols-2">
-          <div>Algorithms: {(health?.algorithms || []).join(', ') || 'Checking backend…'}</div>
-          <div>Python Runtime: {health?.pythonAvailable ? `Python ${health.pythonVersion || '3.x'}` : 'Unavailable'}</div>
-          <div>
-            PyVRP (MIT):{' '}
-            {health?.pythonPyvrpAvailable
-              ? `v${health.pythonPyvrpVersion || 'installed'} · github.com/PyVRP/PyVRP`
-              : 'Unavailable'}
-          </div>
-          <div>
-            OR-Tools (Apache-2.0):{' '}
-            {health?.pythonOrtoolsAvailable
-              ? `v${health.pythonOrtoolsVersion || 'installed'} · github.com/google/or-tools`
-              : 'Unavailable'}
-          </div>
-          <div>Fuel Price API: {health?.fuelPriceConfigured ? 'Configured (server env)' : 'Not configured (manual entry)'}</div>
-          <div>Map Tiles: {health?.mapConfig?.provider || 'OpenFreeMap + MapLibre GL'}</div>
-          <div>Routing: {health?.mapConfig?.osrmEndpoint || health?.osrmEndpoint || 'OSRM'}</div>
-          <div>Geocoding: {health?.mapConfig?.nominatimEndpoint || 'Nominatim'}</div>
+      {/* Compact Runtime Info */}
+      {health && (
+        <div className="flex flex-wrap gap-x-6 gap-y-2 rounded-xl border border-zinc-800/80 bg-[#101013] px-5 py-3.5 font-mono text-[11px] text-zinc-500">
+          <span>Engines: {health.algorithms.length} active</span>
+          <span>PyVRP: {health.pythonPyvrpAvailable ? `v${health.pythonPyvrpVersion || 'ok'}` : 'off'}</span>
+          <span>OR-Tools: {health.pythonOrtoolsAvailable ? `v${health.pythonOrtoolsVersion || 'ok'}` : 'off'}</span>
+          <span>Fuel API: {health.fuelPriceConfigured ? 'connected' : 'manual'}</span>
         </div>
-      </div>
+      )}
     </div>
   );
 }

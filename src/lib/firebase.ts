@@ -347,28 +347,44 @@ export async function saveWorkspaceToCloud(
 
   if (existing.exists()) {
     const [depSnap, vehSnap, custSnap] = await Promise.all([
-      getDocs(query(collection(db, `workspaces/${wsId}/depots`), where('ownerId', '==', uid), limit(200))),
-      getDocs(query(collection(db, `workspaces/${wsId}/vehicles`), where('ownerId', '==', uid), limit(300))),
-      getDocs(query(collection(db, `workspaces/${wsId}/customers`), where('ownerId', '==', uid), limit(400))),
+      getDocs(query(collection(db, `workspaces/${wsId}/depots`), where('ownerId', '==', uid), limit(200))).catch((e) =>
+        handleFirestoreError(e, OperationType.LIST, `workspaces/${wsId}/depots`),
+      ),
+      getDocs(query(collection(db, `workspaces/${wsId}/vehicles`), where('ownerId', '==', uid), limit(300))).catch((e) =>
+        handleFirestoreError(e, OperationType.LIST, `workspaces/${wsId}/vehicles`),
+      ),
+      getDocs(query(collection(db, `workspaces/${wsId}/customers`), where('ownerId', '==', uid), limit(400))).catch((e) =>
+        handleFirestoreError(e, OperationType.LIST, `workspaces/${wsId}/customers`),
+      ),
     ]);
     depSnap.forEach((d) => existingDepotIds.add(d.id));
     vehSnap.forEach((d) => existingVehicleIds.add(d.id));
     custSnap.forEach((d) => existingCustomerIds.add(d.id));
   }
 
-  // Batch write depots, vehicles, customers (respecting Firestore 500 op limit per batch)
-  const ops: Array<{ mode: 'set' | 'update'; ref: ReturnType<typeof doc>; data: Record<string, unknown> }> = [];
+  const clampNum = (val: unknown, minVal: number, maxVal: number, fallback = 0): number => {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.max(minVal, Math.min(maxVal, n));
+  };
+
+  // Batch write/delete depots, vehicles, customers (respecting Firestore 500 op limit per batch)
+  const ops: Array<{ mode: 'set' | 'update' | 'delete'; ref: ReturnType<typeof doc>; data?: Record<string, unknown> }> = [];
+  const nextDepotIds = new Set<string>();
+  const nextVehicleIds = new Set<string>();
+  const nextCustomerIds = new Set<string>();
 
   for (const dep of bundle.depots.slice(0, 100)) {
     const depId = sanitizeId(dep.id);
+    nextDepotIds.add(depId);
     const isUpdate = existingDepotIds.has(depId);
     const data: Record<string, unknown> = {
-      code: dep.code.slice(0, 64),
-      name: dep.name.slice(0, 120),
-      x: dep.x,
-      y: dep.y,
-      vehicles: Math.max(0, Math.min(500, Math.floor(dep.vehicles))),
-      capacity: Math.max(0, Math.min(10000000, dep.capacity)),
+      code: (dep.code || depId).slice(0, 64),
+      name: (dep.name || dep.code || depId).slice(0, 120),
+      x: clampNum(dep.x, -1000000, 1000000, 0),
+      y: clampNum(dep.y, -1000000, 1000000, 0),
+      vehicles: Math.max(0, Math.min(500, Math.floor(Number(dep.vehicles) || 0))),
+      capacity: clampNum(dep.capacity, 0, 10000000, 0),
       active: Boolean(dep.active),
       updatedAt: serverTimestamp(),
     };
@@ -390,14 +406,15 @@ export async function saveWorkspaceToCloud(
 
   for (const v of bundle.vehicles.slice(0, 200)) {
     const vehId = sanitizeId(v.id);
+    nextVehicleIds.add(vehId);
     const isUpdate = existingVehicleIds.has(vehId);
     const data: Record<string, unknown> = {
-      code: v.code.slice(0, 64),
-      name: v.name.slice(0, 120),
-      depotCode: v.depotCode.slice(0, 64),
-      capacity: Math.max(0, Math.min(10000000, v.capacity)),
-      costPerUnit: Math.max(0, Math.min(1000000, v.costPerUnit)),
-      fixedCost: Math.max(0, Math.min(10000000, v.fixedCost)),
+      code: (v.code || vehId).slice(0, 64),
+      name: (v.name || v.code || vehId).slice(0, 120),
+      depotCode: (v.depotCode || 'DEPOT').slice(0, 64),
+      capacity: clampNum(v.capacity, 0, 10000000, 0),
+      costPerUnit: clampNum(v.costPerUnit, 0, 1000000, 0),
+      fixedCost: clampNum(v.fixedCost, 0, 10000000, 0),
       active: Boolean(v.active),
       updatedAt: serverTimestamp(),
     };
@@ -408,7 +425,7 @@ export async function saveWorkspaceToCloud(
     }
     if (v.vehicleType) data.vehicleType = v.vehicleType.slice(0, 64);
     if (typeof v.maxDistance === 'number' && Number.isFinite(v.maxDistance) && v.maxDistance >= 0) {
-      data.maxDistance = v.maxDistance;
+      data.maxDistance = clampNum(v.maxDistance, 0, 10000000, 0);
     }
     if (v.fuelType) data.fuelType = v.fuelType;
     if (typeof v.mileageKmPerUnit === 'number' && Number.isFinite(v.mileageKmPerUnit) && v.mileageKmPerUnit > 0) {
@@ -434,15 +451,16 @@ export async function saveWorkspaceToCloud(
 
   for (const c of bundle.customers.slice(0, 250)) {
     const custId = sanitizeId(c.id);
+    nextCustomerIds.add(custId);
     const isUpdate = existingCustomerIds.has(custId);
     const data: Record<string, unknown> = {
-      code: c.code.slice(0, 64),
-      name: c.name.slice(0, 120),
-      x: c.x,
-      y: c.y,
-      demand: Math.max(0, Math.min(10000000, c.demand)),
-      eligibleDepots: (c.eligibleDepots || []).slice(0, 20),
-      priority: c.priority,
+      code: (c.code || custId).slice(0, 64),
+      name: (c.name || c.code || custId).slice(0, 120),
+      x: clampNum(c.x, -1000000, 1000000, 0),
+      y: clampNum(c.y, -1000000, 1000000, 0),
+      demand: clampNum(c.demand, 0, 10000000, 0),
+      eligibleDepots: (c.eligibleDepots || []).slice(0, 20).map((s) => String(s).slice(0, 64)),
+      priority: c.priority === 'high' || c.priority === 'critical' ? c.priority : 'standard',
       updatedAt: serverTimestamp(),
     };
     if (!isUpdate) {
@@ -461,13 +479,26 @@ export async function saveWorkspaceToCloud(
     ops.push({ mode: isUpdate ? 'update' : 'set', ref: doc(db, `workspaces/${wsId}/customers`, custId), data });
   }
 
+  // Delete remote subcollection documents removed locally so they do not reappear on reload
+  for (const oldId of existingDepotIds) {
+    if (!nextDepotIds.has(oldId)) ops.push({ mode: 'delete', ref: doc(db, `workspaces/${wsId}/depots`, oldId) });
+  }
+  for (const oldId of existingVehicleIds) {
+    if (!nextVehicleIds.has(oldId)) ops.push({ mode: 'delete', ref: doc(db, `workspaces/${wsId}/vehicles`, oldId) });
+  }
+  for (const oldId of existingCustomerIds) {
+    if (!nextCustomerIds.has(oldId)) ops.push({ mode: 'delete', ref: doc(db, `workspaces/${wsId}/customers`, oldId) });
+  }
+
   // Commit in chunks of 400
   for (let i = 0; i < ops.length; i += 400) {
     const batch = writeBatch(db);
     for (const op of ops.slice(i, i + 400)) {
-      if (op.mode === 'update') {
+      if (op.mode === 'delete') {
+        batch.delete(op.ref);
+      } else if (op.mode === 'update' && op.data) {
         batch.update(op.ref, op.data);
-      } else {
+      } else if (op.data) {
         batch.set(op.ref, op.data);
       }
     }
@@ -528,36 +559,43 @@ export async function saveRunToCloud(
     })),
   }));
 
+  const clampRunNum = (val: unknown, minVal: number, maxVal: number, fallback = 0): number => {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.max(minVal, Math.min(maxVal, n));
+  };
+
   try {
     await setDoc(doc(db, `workspaces/${wsId}/runs`, runId), {
       ownerId: uid,
       workspaceId: wsId,
-      label: run.label.slice(0, 120),
+      label: (run.label || 'Optimization Run').trim().slice(0, 120) || 'Optimization Run',
       algorithm: run.algorithm,
       ...(run.engineVersion ? { engineVersion: run.engineVersion.slice(0, 64) } : {}),
-      seconds: Math.max(0, Math.min(300, run.seconds)),
-      runtimeMs: Math.max(0, Math.min(600000, run.runtimeMs)),
-      seed: run.seed,
-      coordinateMode: run.coordinateMode,
-      distanceSource: run.distanceSource,
-      distanceUnit: run.distanceUnit,
-      totalDistance: Math.max(0, run.totalDistance),
-      totalCost: Math.max(0, run.totalCost),
-      totalDurationMin: Math.max(0, run.totalDurationMin),
-      routeCount: Math.max(0, run.routeCount),
-      vehicleUtilizationPct: Math.max(0, Math.min(100, run.vehicleUtilizationPct)),
+      seconds: clampRunNum(run.seconds, 0, 300, 0),
+      runtimeMs: clampRunNum(run.runtimeMs, 0, 600000, 0),
+      seed: clampRunNum(run.seed, -1000000000, 1000000000, 0),
+      coordinateMode: run.coordinateMode === 'geo' ? 'geo' : 'planar',
+      distanceSource:
+        run.distanceSource === 'osrm' || run.distanceSource === 'haversine' ? run.distanceSource : 'euclidean',
+      distanceUnit: run.distanceUnit === 'km' || run.distanceUnit === 'mi' ? run.distanceUnit : 'units',
+      totalDistance: clampRunNum(run.totalDistance, 0, 100000000, 0),
+      totalCost: clampRunNum(run.totalCost, 0, 1000000000, 0),
+      totalDurationMin: clampRunNum(run.totalDurationMin, 0, 10000000, 0),
+      routeCount: clampRunNum(run.routeCount, 0, 500, 0),
+      vehicleUtilizationPct: clampRunNum(run.vehicleUtilizationPct, 0, 100, 0),
       feasible: Boolean(run.feasible),
       ...(run.executionStatus ? { executionStatus: run.executionStatus } : {}),
       ...(run.unsupportedConstraints?.length
-        ? { unsupportedConstraints: run.unsupportedConstraints.slice(0, 20) }
+        ? { unsupportedConstraints: run.unsupportedConstraints.slice(0, 20).map((s) => String(s)) }
         : {}),
-      ...(typeof run.capacityViolations === 'number'
-        ? { capacityViolations: Math.max(0, Math.min(10000, run.capacityViolations)) }
+      ...(typeof run.capacityViolations === 'number' && Number.isFinite(run.capacityViolations)
+        ? { capacityViolations: clampRunNum(run.capacityViolations, 0, 10000, 0) }
         : {}),
-      errors: run.errors.slice(0, 50),
+      errors: run.errors.slice(0, 50).map((s) => String(s)),
       routes: compactRoutes,
       history: run.history.slice(0, 200),
-      log: run.log.slice(0, 50),
+      log: run.log.slice(0, 50).map((s) => String(s)),
       createdAt: serverTimestamp(),
     });
   } catch (error) {

@@ -1364,6 +1364,9 @@ async function runVnsAsync(
   let k = 1;
   const kMax = 5;
   let iterations = 0;
+  let staleIters = 0;
+  const maxStaleIters = Math.max(25, kMax * 8);
+  const minExploreMs = Math.min(budgetMs, 450);
   let lastEmit = 0;
 
   while (Date.now() < deadline && !signal?.aborted) {
@@ -1393,6 +1396,7 @@ async function runVnsAsync(
         best = cand;
         bestCost = candCost;
         k = 1;
+        staleIters = 0;
         history.push({
           timeSec: Number(((Date.now() - startTimeMs) / 1000).toFixed(2)),
           cost: Number(bestCost.toFixed(3)),
@@ -1400,9 +1404,15 @@ async function runVnsAsync(
         });
       } else {
         k = k >= kMax ? 1 : k + 1;
+        staleIters++;
       }
     } else {
       k = k >= kMax ? 1 : k + 1;
+      staleIters++;
+    }
+
+    if (staleIters >= maxStaleIters && Date.now() - t0 >= minExploreMs) {
+      break;
     }
 
     const now = Date.now();
@@ -1455,6 +1465,9 @@ async function runTabuAsync(
   const tabuUntil = new Map<string, number>(); // key = `${custIdx}:${slotIdx}`
   let iter = 0;
   let stale = 0;
+  let staleCycles = 0;
+  const maxStaleCycles = 3;
+  const minExploreMs = Math.min(budgetMs, 400);
   let lastEmit = 0;
 
   while (Date.now() < deadline && !signal?.aborted) {
@@ -1508,6 +1521,7 @@ async function runTabuAsync(
         best = cloneSol(cur);
         bestCost = polishedCost;
         stale = 0;
+        staleCycles = 0;
         history.push({
           timeSec: Number(((Date.now() - startTimeMs) / 1000).toFixed(2)),
           cost: Number(bestCost.toFixed(3)),
@@ -1520,9 +1534,13 @@ async function runTabuAsync(
       stale++;
     }
 
-    // Diversification kick if stagnated
+    // Diversification kick if stagnated; stop cleanly after repeated stagnant cycles
     if (stale >= 18) {
       stale = 0;
+      staleCycles++;
+      if (staleCycles >= maxStaleCycles && Date.now() - t0 >= minExploreMs) {
+        break;
+      }
       const removed = destroy(ctx, cur, 'worst', Math.max(2, Math.floor(ctx.C * 0.15)), rng);
       const kicked = repairFull(ctx, dropCustomers(cur, removed), Array.from(removed), true);
       if (kicked) cur = kicked;
@@ -2288,7 +2306,7 @@ export async function runOptimizationAsync(
     totalCost: Number((totalVarCost + totalFixCost).toFixed(2)),
     totalVariableCost: Number(totalVarCost.toFixed(2)),
     totalFixedCost: Number(totalFixCost.toFixed(2)),
-    totalDurationMin: Number(totalDur.toFixed(1)),
+    totalDurationMin: Number(totalDur.toFixed(2)),
     totalDemandServed: Number(totalDemand.toFixed(2)),
     totalCapacityDeployed: Number(totalCapDeployed.toFixed(2)),
     routeCount: routes.length,

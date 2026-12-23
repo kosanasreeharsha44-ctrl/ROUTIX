@@ -82,7 +82,7 @@ export function PlanarPlot({
     selectedRouteIndex !== null ? routes.find((r) => r.routeIndex === selectedRouteIndex) : undefined;
 
   return (
-    <div className={`relative w-full overflow-hidden border border-neutral-800 bg-[#0a0a0a] ${heightClass}`}>
+    <div className={`relative w-full overflow-hidden rounded-lg border border-zinc-800/80 bg-zinc-950 ${heightClass}`}>
       <svg
         viewBox={viewBox}
         preserveAspectRatio="xMidYMid meet"
@@ -259,18 +259,18 @@ export function PlanarPlot({
       </svg>
 
       {/* Subtle zoom controls */}
-      <div className="absolute right-3 top-3 flex flex-col border border-neutral-800 bg-[#111111]">
+      <div className="absolute right-3 top-3 flex flex-col overflow-hidden rounded-lg border border-zinc-800 bg-[#101013]">
         <button
           onClick={() => setZoom((z) => Math.min(4, Number((z * 1.25).toFixed(2))))}
           aria-label="Zoom in"
-          className="flex h-8 w-8 items-center justify-center border-b border-neutral-800 text-neutral-300 transition hover:bg-neutral-800 hover:text-white"
+          className="flex h-8 w-8 items-center justify-center border-b border-zinc-800 text-zinc-300 transition hover:bg-zinc-800 hover:text-zinc-100"
         >
           <ZoomIn className="h-3.5 w-3.5" />
         </button>
         <button
           onClick={() => setZoom((z) => Math.max(0.6, Number((z / 1.25).toFixed(2))))}
           aria-label="Zoom out"
-          className="flex h-8 w-8 items-center justify-center border-b border-neutral-800 text-neutral-300 transition hover:bg-neutral-800 hover:text-white"
+          className="flex h-8 w-8 items-center justify-center border-b border-zinc-800 text-zinc-300 transition hover:bg-zinc-800 hover:text-zinc-100"
         >
           <ZoomOut className="h-3.5 w-3.5" />
         </button>
@@ -280,7 +280,7 @@ export function PlanarPlot({
             onSelectRoute(null);
           }}
           aria-label="Reset view"
-          className="flex h-8 w-8 items-center justify-center text-neutral-300 transition hover:bg-neutral-800 hover:text-white"
+          className="flex h-8 w-8 items-center justify-center text-zinc-300 transition hover:bg-zinc-800 hover:text-zinc-100"
         >
           <Maximize2 className="h-3.5 w-3.5" />
         </button>
@@ -288,24 +288,24 @@ export function PlanarPlot({
 
       {/* Hover readout */}
       {hoverInfo && (
-        <div className="pointer-events-none absolute left-3 top-3 max-w-xs border border-neutral-700 bg-[#0d0d0d]/95 px-3 py-2 text-xs">
-          <div className="font-semibold text-white">{hoverInfo.title}</div>
-          <div className="mt-0.5 font-mono text-[11px] text-neutral-300">{hoverInfo.detail}</div>
-          {hoverInfo.sub && <div className="mt-0.5 text-[11px] text-neutral-500">{hoverInfo.sub}</div>}
+        <div className="pointer-events-none absolute left-3 top-3 max-w-xs rounded-xl border border-zinc-800 bg-[#101013]/95 px-3 py-2 text-xs shadow-xl backdrop-blur">
+          <div className="font-medium text-zinc-100">{hoverInfo.title}</div>
+          <div className="mt-0.5 font-mono text-[11px] text-zinc-300">{hoverInfo.detail}</div>
+          {hoverInfo.sub && <div className="mt-0.5 text-[11px] text-zinc-500">{hoverInfo.sub}</div>}
         </div>
       )}
 
       {/* Legend */}
-      <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-4 border border-neutral-800 bg-[#0d0d0d]/90 px-3 py-1.5 text-[11px] text-neutral-400">
+      <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-4 rounded-lg border border-zinc-800/80 bg-[#101013]/92 px-3 py-1.5 text-[11px] text-zinc-400 backdrop-blur">
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-2.5 border border-white bg-black" />
+          <span className="inline-block h-2.5 w-2.5 rounded-[2px] border border-zinc-100 bg-zinc-950" />
           Depot
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-2 w-2 rounded-full bg-neutral-200" />
-          Customer (sized by demand)
+          <span className="inline-block h-2 w-2 rounded-full bg-zinc-200" />
+          Stop
         </span>
-        <span className="text-neutral-500">Planar Euclidean plot</span>
+        <span className="text-zinc-500">Planar grid</span>
       </div>
     </div>
   );

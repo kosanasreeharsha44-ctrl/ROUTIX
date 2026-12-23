@@ -16,6 +16,9 @@ interface VehiclesViewProps {
   onSyncFromDepots: () => void;
 }
 
+const inputCls =
+  'w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 placeholder:text-zinc-600 transition focus:border-zinc-500 focus:outline-none';
+
 export function VehiclesView({
   depots,
   vehicles,
@@ -135,15 +138,15 @@ export function VehiclesView({
     const otherRoute = parseOptNum(form.otherExpensePerRoute);
 
     if (!code || !name || !form.depotCode) {
-      setError('Code, name, and assigned depot are required.');
+      setError('Code, name, and depot are required.');
       return;
     }
     if (vehicles.some((v) => v.code.toLowerCase() === code.toLowerCase() && v.id !== editingId)) {
-      setError(`Vehicle code "${code}" already exists.`);
+      setError(`Code "${code}" already exists.`);
       return;
     }
     if (!Number.isFinite(capacity) || capacity <= 0) {
-      setError('Capacity must be greater than 0.');
+      setError('Capacity must be > 0.');
       return;
     }
     if (
@@ -158,7 +161,7 @@ export function VehiclesView({
       maintKm === 'invalid' ||
       otherRoute === 'invalid'
     ) {
-      setError('Verify all numeric fields (mileage and max distance must be > 0).');
+      setError('Verify numeric fields (mileage and max distance must be > 0).');
       return;
     }
 
@@ -190,50 +193,47 @@ export function VehiclesView({
   const selectedFuelMeta = getFuelMeta(form.fuelType || null);
 
   return (
-    <div className="space-y-5">
-      <div className={`flex flex-col justify-between gap-4 sm:flex-row sm:items-end ${embedded ? '' : 'border-b border-neutral-800 pb-5'}`}>
-        {embedded ? (
-          <p className="text-xs text-neutral-400">
-            Specify vehicle ID, type, home depot, capacity, availability, operating costs, and max distance.
-          </p>
-        ) : (
-          <h1 className="text-2xl font-semibold tracking-tight text-white">Vehicles</h1>
-        )}
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            onClick={onSyncFromDepots}
-            disabled={depots.length === 0}
-            className="flex items-center gap-2 border border-neutral-700 px-3.5 py-2 text-xs font-medium text-neutral-200 transition hover:bg-neutral-900 disabled:opacity-40 whitespace-nowrap"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            Sync from Depots
-          </button>
-          <button
-            onClick={openCreate}
-            disabled={depots.length === 0}
-            className="flex items-center gap-2 bg-white px-4 py-2 text-xs font-semibold text-black transition hover:bg-neutral-200 disabled:opacity-40 whitespace-nowrap"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Add Vehicle
-          </button>
+    <div className="space-y-4">
+      {!embedded && (
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="text-xl font-semibold tracking-tight text-zinc-50">Vehicles</h1>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              onClick={onSyncFromDepots}
+              disabled={depots.length === 0}
+              className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-zinc-800/70 disabled:opacity-40 whitespace-nowrap"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Sync from Depots
+            </button>
+            <button
+              onClick={openCreate}
+              disabled={depots.length === 0}
+              className="flex items-center gap-1.5 rounded-lg bg-zinc-100 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-white disabled:opacity-40 whitespace-nowrap"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Vehicle
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
+      {/* Search, filter & action row */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative w-64">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-500" />
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search vehicles…"
-              className="w-full border border-neutral-800 bg-[#0d0d0d] py-2 pl-9 pr-3 text-xs text-white placeholder:text-neutral-500 focus:border-neutral-500 focus:outline-none"
+              className="w-full rounded-lg border border-zinc-800/80 bg-[#101013] py-1.5 pl-9 pr-3 text-xs text-zinc-100 placeholder:text-zinc-500 transition focus:border-zinc-600 focus:outline-none"
             />
           </div>
           <select
             value={depotFilter}
             onChange={(e) => setDepotFilter(e.target.value)}
-            className="border border-neutral-800 bg-[#0d0d0d] px-3 py-2 text-xs text-white focus:border-neutral-500 focus:outline-none"
+            className="rounded-lg border border-zinc-800/80 bg-[#101013] px-3 py-1.5 text-xs text-zinc-100 transition focus:border-zinc-600 focus:outline-none"
           >
             <option value="all">All Depots</option>
             {depots.map((d) => (
@@ -243,21 +243,44 @@ export function VehiclesView({
             ))}
           </select>
         </div>
-        <div className="font-mono text-xs text-neutral-400 tabular">
-          {filtered.length} vehicles · Cap {totalCap.toLocaleString('en-IN')}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="font-mono text-xs text-zinc-500 tabular whitespace-nowrap">
+            {filtered.length} vehicles · {totalCap.toLocaleString('en-IN')} cap
+          </span>
+          {embedded && (
+            <>
+              <button
+                onClick={onSyncFromDepots}
+                disabled={depots.length === 0}
+                className="flex shrink-0 items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-zinc-800/70 disabled:opacity-40 whitespace-nowrap"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Sync
+              </button>
+              <button
+                onClick={openCreate}
+                disabled={depots.length === 0}
+                className="flex shrink-0 items-center gap-1.5 rounded-lg bg-zinc-100 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-white disabled:opacity-40 whitespace-nowrap"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Vehicle
+              </button>
+            </>
+          )}
         </div>
       </div>
 
-      <div className="border border-neutral-800 bg-[#0d0d0d]">
+      {/* Table */}
+      <div className="overflow-hidden rounded-xl border border-zinc-800/80 bg-[#101013]">
         {filtered.length === 0 ? (
-          <div className="px-6 py-12 text-center text-sm text-neutral-500">
-            No vehicles configured.
+          <div className="px-6 py-12 text-center text-xs text-zinc-500">
+            No vehicles found.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-neutral-800 text-neutral-500">
+                <tr className="border-b border-zinc-800/70 text-[11px] text-zinc-500">
                   <th className="px-5 py-3 font-medium">Code</th>
                   <th className="px-4 py-3 font-medium">Depot</th>
                   <th className="px-4 py-3 text-right font-medium">Cap.</th>
@@ -270,57 +293,57 @@ export function VehiclesView({
                   <th className="px-5 py-3 text-right font-medium">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-800/80">
+              <tbody className="divide-y divide-zinc-800/50">
                 {filtered.map((v) => {
                   const fMeta = getFuelMeta(v.fuelType);
                   return (
-                    <tr key={v.id} className="transition hover:bg-neutral-900/60">
-                      <td className="px-5 py-3">
-                        <div className="font-mono font-semibold text-white">{v.code}</div>
-                        <div className="text-[11px] text-neutral-500">{v.name}</div>
+                    <tr key={v.id} className="transition hover:bg-zinc-800/30">
+                      <td className="px-5 py-2.5">
+                        <div className="font-mono font-medium text-zinc-100">{v.code}</div>
+                        <div className="text-[11px] text-zinc-500">{v.name}</div>
                       </td>
-                      <td className="px-4 py-3 font-mono text-neutral-300">{v.depotCode}</td>
-                      <td className="px-4 py-3 text-right font-mono text-white tabular">{v.capacity}</td>
-                      <td className="px-4 py-3 font-mono text-neutral-300 tabular">
-                        {fMeta ? `${fMeta.label}${v.mileageKmPerUnit ? ` · ${v.mileageKmPerUnit} ${fMeta.mileageLabel}` : ' · no mileage'}` : 'Not set'}
+                      <td className="px-4 py-2.5 font-mono text-zinc-300">{v.depotCode}</td>
+                      <td className="px-4 py-2.5 text-right font-mono text-zinc-100 tabular">{v.capacity}</td>
+                      <td className="px-4 py-2.5 font-mono text-zinc-400 tabular whitespace-nowrap">
+                        {fMeta ? `${fMeta.label}${v.mileageKmPerUnit ? ` · ${v.mileageKmPerUnit} ${fMeta.mileageLabel}` : ''}` : '—'}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono text-neutral-300 tabular">
+                      <td className="px-4 py-2.5 text-right font-mono text-zinc-300 tabular whitespace-nowrap">
                         {v.driverCostPerRoute || v.driverCostPerKm
                           ? `${v.driverCostPerRoute ? formatINR(v.driverCostPerRoute, { compact: true }) : ''}${v.driverCostPerRoute && v.driverCostPerKm ? '+' : ''}${v.driverCostPerKm ? `₹${v.driverCostPerKm}/km` : ''}`
                           : '—'}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono text-neutral-300 tabular">
+                      <td className="px-4 py-2.5 text-right font-mono text-zinc-300 tabular">
                         {v.maintenanceCostPerKm ? `₹${v.maintenanceCostPerKm}` : '—'}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono text-neutral-300 tabular">
+                      <td className="px-4 py-2.5 text-right font-mono text-zinc-300 tabular whitespace-nowrap">
                         {v.fixedCost > 0 ? formatINR(v.fixedCost) : '—'}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono text-neutral-400 tabular">
+                      <td className="px-4 py-2.5 text-right font-mono text-zinc-400 tabular whitespace-nowrap">
                         {v.maxDistance ? `${v.maxDistance} ${distanceUnit}` : '∞'}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-2.5">
                         <button
                           onClick={() => onUpdateVehicle({ ...v, active: !v.active })}
                           className={`text-xs font-medium underline-offset-4 hover:underline ${
-                            v.active ? 'text-white' : 'text-neutral-500'
+                            v.active ? 'text-emerald-400' : 'text-zinc-500'
                           }`}
                         >
                           {v.active ? 'Active' : 'Inactive'}
                         </button>
                       </td>
-                      <td className="px-5 py-3 text-right">
-                        <div className="inline-flex items-center gap-2">
+                      <td className="px-5 py-2.5 text-right">
+                        <div className="inline-flex items-center gap-1.5">
                           <button
                             onClick={() => openEdit(v)}
                             aria-label={`Edit vehicle ${v.code}`}
-                            className="p-1 text-neutral-400 transition hover:text-white"
+                            className="rounded-md p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-100"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
                           <button
                             onClick={() => onDeleteVehicle(v.id)}
                             aria-label={`Delete vehicle ${v.code}`}
-                            className="p-1 text-neutral-500 transition hover:text-red-400"
+                            className="rounded-md p-1.5 text-zinc-500 transition hover:bg-red-950/50 hover:text-red-400"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -335,46 +358,53 @@ export function VehiclesView({
         )}
       </div>
 
+      {/* Add / Edit Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto border border-neutral-700 bg-[#111111]">
-            <div className="flex items-center justify-between border-b border-neutral-800 px-6 py-4">
-              <h2 className="text-sm font-semibold text-white">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-[2px]">
+          <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-xl border border-zinc-800 bg-[#111114] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-zinc-800/80 px-5 py-4">
+              <h2 className="text-sm font-semibold text-zinc-100">
                 {editingId ? 'Edit Vehicle' : 'Add Vehicle'}
               </h2>
-              <button onClick={() => setModalOpen(false)} aria-label="Close modal" className="text-neutral-400 hover:text-white">
+              <button
+                onClick={() => setModalOpen(false)}
+                aria-label="Close modal"
+                className="rounded-lg p-1 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-100"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <form onSubmit={handleSubmit} className="space-y-4 p-6 text-xs">
+            <form onSubmit={handleSubmit} className="space-y-4 p-5 text-xs">
               {error && (
-                <div className="border border-red-900/60 bg-red-950/30 px-3 py-2 text-red-300">{error}</div>
+                <div className="rounded-lg border border-red-900/60 bg-red-950/25 px-3 py-2 text-red-300">
+                  {error}
+                </div>
               )}
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
                 <label className="block">
-                  <span className="mb-1 block text-neutral-400">Code *</span>
+                  <span className="mb-1 block text-zinc-400">Code *</span>
                   <input
                     value={form.code}
                     onChange={(e) => setForm({ ...form, code: e.target.value })}
-                    className="w-full border border-neutral-700 bg-[#0a0a0a] px-3 py-2 font-mono text-white focus:border-white focus:outline-none"
+                    className={`${inputCls} font-mono`}
                     required
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-neutral-400">Name *</span>
+                  <span className="mb-1 block text-zinc-400">Name *</span>
                   <input
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    className="w-full border border-neutral-700 bg-[#0a0a0a] px-3 py-2 text-white focus:border-white focus:outline-none"
+                    className={inputCls}
                     required
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-neutral-400">Vehicle Type</span>
+                  <span className="mb-1 block text-zinc-400">Type</span>
                   <select
                     value={form.vehicleType}
                     onChange={(e) => setForm({ ...form, vehicleType: e.target.value })}
-                    className="w-full border border-neutral-700 bg-[#0a0a0a] px-2.5 py-2 text-white focus:border-white focus:outline-none"
+                    className={inputCls}
                   >
                     <option value="Van">Van</option>
                     <option value="Light Truck">Light Truck</option>
@@ -386,13 +416,13 @@ export function VehiclesView({
                   </select>
                 </label>
               </div>
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
                 <label className="block">
-                  <span className="mb-1 block text-neutral-400">Depot *</span>
+                  <span className="mb-1 block text-zinc-400">Depot *</span>
                   <select
                     value={form.depotCode}
                     onChange={(e) => setForm({ ...form, depotCode: e.target.value })}
-                    className="w-full border border-neutral-700 bg-[#0a0a0a] px-2.5 py-2 text-white focus:border-white focus:outline-none"
+                    className={inputCls}
                   >
                     {depots.map((d) => (
                       <option key={d.id} value={d.code}>
@@ -402,44 +432,44 @@ export function VehiclesView({
                   </select>
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-neutral-400">Capacity *</span>
+                  <span className="mb-1 block text-zinc-400">Capacity *</span>
                   <input
                     type="number"
                     min="1"
                     step="any"
                     value={form.capacity}
                     onChange={(e) => setForm({ ...form, capacity: e.target.value })}
-                    className="w-full border border-neutral-700 bg-[#0a0a0a] px-2.5 py-2 font-mono text-white focus:border-white focus:outline-none"
+                    className={`${inputCls} font-mono`}
                     required
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-neutral-400">Max Distance ({distanceUnit})</span>
+                  <span className="mb-1 block text-zinc-400">Max Dist ({distanceUnit})</span>
                   <input
                     type="number"
                     min="0"
                     step="any"
-                    placeholder="Unlimited"
+                    placeholder="∞"
                     value={form.maxDistance}
                     onChange={(e) => setForm({ ...form, maxDistance: e.target.value })}
-                    className="w-full border border-neutral-700 bg-[#0a0a0a] px-2.5 py-2 font-mono text-white placeholder:text-neutral-600 focus:border-white focus:outline-none"
+                    className={`${inputCls} font-mono`}
                   />
                 </label>
               </div>
 
-              <div className="border-t border-neutral-800 pt-4">
-                <div className="mb-3 text-[11px] font-medium uppercase tracking-wider text-neutral-400">
-                  Fuel &amp; Operating Cost Inputs (₹)
+              <div className="border-t border-zinc-800/80 pt-4">
+                <div className="mb-3 text-[11px] font-medium text-zinc-500">
+                  Fuel &amp; Cost (₹)
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-3.5">
                   <label className="block">
-                    <span className="mb-1 block text-neutral-400">Fuel Type</span>
+                    <span className="mb-1 block text-zinc-400">Fuel Type</span>
                     <select
                       value={form.fuelType}
                       onChange={(e) => setForm({ ...form, fuelType: e.target.value as '' | FuelType })}
-                      className="w-full border border-neutral-700 bg-[#0a0a0a] px-2.5 py-2 text-white focus:border-white focus:outline-none"
+                      className={inputCls}
                     >
-                      <option value="">Not configured</option>
+                      <option value="">None</option>
                       {FUEL_TYPES.map((ft) => (
                         <option key={ft.id} value={ft.id}>
                           {ft.label}
@@ -448,21 +478,21 @@ export function VehiclesView({
                     </select>
                   </label>
                   <label className="block">
-                    <span className="mb-1 block text-neutral-400">
+                    <span className="mb-1 block text-zinc-400">
                       Efficiency ({selectedFuelMeta?.mileageLabel ?? 'km/unit'})
                     </span>
                     <input
                       type="number"
                       min="0"
                       step="0.01"
-                      placeholder="e.g. 12.5"
+                      placeholder="12.5"
                       value={form.mileageKmPerUnit}
                       onChange={(e) => setForm({ ...form, mileageKmPerUnit: e.target.value })}
-                      className="w-full border border-neutral-700 bg-[#0a0a0a] px-2.5 py-2 font-mono text-white placeholder:text-neutral-600 focus:border-white focus:outline-none"
+                      className={`${inputCls} font-mono`}
                     />
                   </label>
                   <label className="block">
-                    <span className="mb-1 block text-neutral-400">Driver Cost (₹ / route)</span>
+                    <span className="mb-1 block text-zinc-400">Driver (₹/route)</span>
                     <input
                       type="number"
                       min="0"
@@ -470,11 +500,11 @@ export function VehiclesView({
                       placeholder="0"
                       value={form.driverCostPerRoute}
                       onChange={(e) => setForm({ ...form, driverCostPerRoute: e.target.value })}
-                      className="w-full border border-neutral-700 bg-[#0a0a0a] px-2.5 py-2 font-mono text-white placeholder:text-neutral-600 focus:border-white focus:outline-none"
+                      className={`${inputCls} font-mono`}
                     />
                   </label>
                   <label className="block">
-                    <span className="mb-1 block text-neutral-400">Driver Rate (₹ / km)</span>
+                    <span className="mb-1 block text-zinc-400">Driver (₹/km)</span>
                     <input
                       type="number"
                       min="0"
@@ -482,11 +512,11 @@ export function VehiclesView({
                       placeholder="0"
                       value={form.driverCostPerKm}
                       onChange={(e) => setForm({ ...form, driverCostPerKm: e.target.value })}
-                      className="w-full border border-neutral-700 bg-[#0a0a0a] px-2.5 py-2 font-mono text-white placeholder:text-neutral-600 focus:border-white focus:outline-none"
+                      className={`${inputCls} font-mono`}
                     />
                   </label>
                   <label className="block">
-                    <span className="mb-1 block text-neutral-400">Maintenance (₹ / km)</span>
+                    <span className="mb-1 block text-zinc-400">Maintenance (₹/km)</span>
                     <input
                       type="number"
                       min="0"
@@ -494,11 +524,11 @@ export function VehiclesView({
                       placeholder="0"
                       value={form.maintenanceCostPerKm}
                       onChange={(e) => setForm({ ...form, maintenanceCostPerKm: e.target.value })}
-                      className="w-full border border-neutral-700 bg-[#0a0a0a] px-2.5 py-2 font-mono text-white placeholder:text-neutral-600 focus:border-white focus:outline-none"
+                      className={`${inputCls} font-mono`}
                     />
                   </label>
                   <label className="block">
-                    <span className="mb-1 block text-neutral-400">Other Expense (₹ / route)</span>
+                    <span className="mb-1 block text-zinc-400">Other (₹/route)</span>
                     <input
                       type="number"
                       min="0"
@@ -506,56 +536,57 @@ export function VehiclesView({
                       placeholder="0"
                       value={form.otherExpensePerRoute}
                       onChange={(e) => setForm({ ...form, otherExpensePerRoute: e.target.value })}
-                      className="w-full border border-neutral-700 bg-[#0a0a0a] px-2.5 py-2 font-mono text-white placeholder:text-neutral-600 focus:border-white focus:outline-none"
+                      className={`${inputCls} font-mono`}
                     />
                   </label>
                   <label className="block">
-                    <span className="mb-1 block text-neutral-400">Fixed Dispatch Cost (₹)</span>
+                    <span className="mb-1 block text-zinc-400">Fixed Cost (₹)</span>
                     <input
                       type="number"
                       min="0"
                       step="any"
                       value={form.fixedCost}
                       onChange={(e) => setForm({ ...form, fixedCost: e.target.value })}
-                      className="w-full border border-neutral-700 bg-[#0a0a0a] px-2.5 py-2 font-mono text-white focus:border-white focus:outline-none"
+                      className={`${inputCls} font-mono`}
                     />
                   </label>
                   <label className="block">
-                    <span className="mb-1 block text-neutral-400">Fallback ₹ / {distanceUnit}</span>
+                    <span className="mb-1 block text-zinc-400">Fallback ₹/{distanceUnit}</span>
                     <input
                       type="number"
                       min="0"
                       step="any"
                       value={form.costPerUnit}
                       onChange={(e) => setForm({ ...form, costPerUnit: e.target.value })}
-                      className="w-full border border-neutral-700 bg-[#0a0a0a] px-2.5 py-2 font-mono text-white focus:border-white focus:outline-none"
+                      className={`${inputCls} font-mono`}
                     />
                   </label>
                 </div>
               </div>
 
-              <label className="flex items-center gap-2 text-neutral-300">
+              <label className="flex items-center gap-2 text-zinc-300">
                 <input
                   type="checkbox"
                   checked={form.active}
                   onChange={(e) => setForm({ ...form, active: e.target.checked })}
-                  className="accent-white"
+                  className="accent-zinc-100"
                 />
-                Vehicle active
+                Active
               </label>
-              <div className="flex justify-end gap-2 border-t border-neutral-800 pt-4">
+
+              <div className="flex justify-end gap-2 border-t border-zinc-800/80 pt-4">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="border border-neutral-700 px-4 py-2 text-neutral-300 hover:bg-neutral-800"
+                  className="rounded-lg border border-zinc-800 px-4 py-2 text-zinc-300 transition hover:bg-zinc-800/70"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="bg-white px-4 py-2 font-semibold text-black hover:bg-neutral-200"
+                  className="rounded-lg bg-zinc-100 px-4 py-2 font-semibold text-zinc-950 transition hover:bg-white"
                 >
-                  {editingId ? 'Save' : 'Add Vehicle'}
+                  {editingId ? 'Save' : 'Create'}
                 </button>
               </div>
             </form>

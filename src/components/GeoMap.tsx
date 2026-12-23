@@ -750,28 +750,28 @@ export function GeoMap({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <AddressSearchInput
           compact
-          placeholder="Find location on OpenStreetMap…"
-          className="w-full sm:w-72"
+          placeholder="Find location…"
+          className="w-full sm:w-64"
           onSelect={(res) => handleGeocodeJump(res.lat, res.lng, res.displayName)}
         />
         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
           <button
             type="button"
             onClick={() => setShowAssignments((v) => !v)}
-            className={`flex items-center gap-1 border px-2.5 py-1.5 transition ${
+            className={`flex items-center gap-1 rounded-lg border px-2.5 py-1.5 transition ${
               showAssignments
-                ? 'border-white bg-white text-black'
-                : 'border-neutral-800 bg-[#0d0d0d] text-neutral-300 hover:border-neutral-600'
+                ? 'border-zinc-100 bg-zinc-100 text-zinc-950'
+                : 'border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-zinc-600'
             }`}
           >
             <Layers className="h-3 w-3" />
-            Depot Links
+            Links
           </button>
           <button
             type="button"
             onClick={() => setBasemapTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-            title="Toggle OpenFreeMap style"
-            className="flex items-center gap-1 border border-neutral-800 bg-[#0d0d0d] px-2.5 py-1.5 text-neutral-300 transition hover:border-neutral-600 hover:text-white"
+            title="Toggle map style"
+            className="flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-zinc-300 transition hover:border-zinc-600 hover:text-zinc-100"
           >
             {basemapTheme === 'dark' ? <Moon className="h-3 w-3" /> : <Sun className="h-3 w-3" />}
             {basemapTheme === 'dark' ? 'Dark' : 'Light'}
@@ -780,10 +780,10 @@ export function GeoMap({
             type="button"
             onClick={fitMapToData}
             disabled={validDepots.length === 0 && validCustomers.length === 0}
-            className="flex items-center gap-1 border border-neutral-800 bg-[#0d0d0d] px-2.5 py-1.5 text-neutral-300 transition hover:border-neutral-600 hover:text-white disabled:opacity-40"
+            className="flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-zinc-300 transition hover:border-zinc-600 hover:text-zinc-100 disabled:opacity-40"
           >
             <Crosshair className="h-3 w-3" />
-            Fit Data
+            Fit
           </button>
         </div>
       </div>
@@ -821,16 +821,16 @@ export function GeoMap({
       )}
 
       {/* Interactive Map Container */}
-      <div className={`relative w-full overflow-hidden border border-neutral-800 bg-[#0a0a0a] ${heightClass}`}>
+      <div className={`relative w-full overflow-hidden rounded-lg border border-zinc-800/80 bg-zinc-950 ${heightClass}`}>
         <div ref={containerRef} className="h-full w-full" />
 
-        {/* Empty state overlay (only when zero valid coordinates exist) */}
+        {/* Empty state overlay */}
         {validDepots.length === 0 && validCustomers.length === 0 && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/35">
-            <div className="border border-neutral-700 bg-[#0c0c0c]/95 px-5 py-3 text-center text-xs text-neutral-300">
-              <div className="font-semibold text-white">OpenFreeMap · Ready for real coordinates</div>
-              <div className="mt-1 text-[11px] text-neutral-400">
-                Add geocoded depots/customers or import a lat/lng CSV, Excel, or JSON file.
+            <div className="rounded-xl border border-zinc-800 bg-[#101013]/95 px-5 py-3 text-center text-xs text-zinc-300">
+              <div className="font-medium text-zinc-100">No coordinates yet</div>
+              <div className="mt-0.5 text-[11px] text-zinc-500">
+                Add depots and stops or import a CSV / JSON file.
               </div>
             </div>
           </div>
@@ -838,16 +838,16 @@ export function GeoMap({
 
         {/* Selected entity / route detail drawer */}
         {selectedInfo && (
-          <div className="absolute left-3 top-3 z-20 w-72 max-w-[calc(100%-24px)] border border-neutral-700 bg-[#0d0d0d]/95 p-3 text-xs shadow-2xl backdrop-blur">
-            <div className="flex items-start justify-between gap-2 border-b border-neutral-800 pb-2">
-              <div className="min-w-0 font-semibold text-white">
+          <div className="absolute left-3 top-3 z-20 w-72 max-w-[calc(100%-24px)] rounded-xl border border-zinc-800 bg-[#101013]/95 p-3.5 text-xs shadow-2xl backdrop-blur">
+            <div className="flex items-start justify-between gap-2 border-b border-zinc-800/70 pb-2">
+              <div className="min-w-0 font-medium text-zinc-100">
                 {selectedInfo.kind === 'depot' && `Depot ${selectedInfo.depot.code}`}
-                {selectedInfo.kind === 'customer' && `Customer ${selectedInfo.customer.code}`}
+                {selectedInfo.kind === 'customer' && `Stop ${selectedInfo.customer.code}`}
                 {selectedInfo.kind === 'vehicle' && `Vehicle ${selectedInfo.vehicle.code}`}
                 {selectedInfo.kind === 'route' && (
                   <span className="flex items-center gap-2">
                     <span
-                      className="inline-block h-2.5 w-2.5 shrink-0"
+                      className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm"
                       style={{ background: selectedInfo.color }}
                     />
                     Route #{selectedInfo.route.routeIndex} · {selectedInfo.route.vehicleCode}
@@ -861,7 +861,7 @@ export function GeoMap({
                   if (selectedInfo.kind === 'route') onSelectRoute(null);
                 }}
                 aria-label="Close detail panel"
-                className="text-neutral-400 hover:text-white"
+                className="text-zinc-400 hover:text-zinc-100"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -982,34 +982,31 @@ export function GeoMap({
         )}
 
         {/* Bottom Legend */}
-        <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex max-w-[calc(100%-150px)] flex-wrap items-center gap-x-3 gap-y-1 border border-neutral-800 bg-[#0d0d0d]/92 px-3 py-1.5 text-[10px] text-neutral-400">
+        <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex max-w-[calc(100%-150px)] flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-zinc-800/80 bg-[#101013]/92 px-3 py-1.5 text-[10px] text-zinc-400 backdrop-blur">
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-2.5 border border-white bg-black" />
+            <span className="inline-block h-2.5 w-2.5 rounded-[2px] border border-zinc-100 bg-zinc-950" />
             Depot
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-2 w-2 rounded-full bg-neutral-200" />
-            Customer
+            <span className="inline-block h-2 w-2 rounded-full bg-zinc-200" />
+            Stop
           </span>
           {unassignedCodes.length > 0 && (
             <span className="flex items-center gap-1.5 text-amber-300">
               <span className="inline-block h-2 w-2 rounded-full bg-amber-400" />
-              Unassigned
+              Dropped
             </span>
           )}
-          <span className="text-neutral-500">
-            {gpsVehicles.length > 0 ? `${gpsVehicles.length} live GPS vehicle(s)` : 'No live GPS telemetry'}
-          </span>
-          <span className="text-neutral-300">
+          <span className="text-zinc-500">
             {usingFallbackGrid
               ? 'Offline grid'
               : routes.length === 0
-                ? 'OpenFreeMap · OpenStreetMap'
+                ? 'OpenFreeMap'
                 : approxRouteCount === 0
-                  ? `OSRM road geometry (${osrmRouteCount})`
+                  ? `${osrmRouteCount} OSRM`
                   : osrmRouteCount > 0
-                    ? `${osrmRouteCount} OSRM · ${approxRouteCount} approx. dashed`
-                    : `${approxRouteCount} approx. straight-line (dashed)`}
+                    ? `${osrmRouteCount} OSRM · ${approxRouteCount} approx`
+                    : `${approxRouteCount} approx`}
           </span>
         </div>
       </div>
@@ -1026,21 +1023,21 @@ export function GeoMap({
                 key={rt.routeIndex}
                 type="button"
                 onClick={() => onSelectRoute(active ? null : rt.routeIndex)}
-                className={`flex items-center gap-1.5 border px-2 py-1 font-mono text-[10px] transition ${
+                className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-[10px] transition ${
                   active
-                    ? 'border-white bg-neutral-800 text-white'
-                    : 'border-neutral-800 bg-[#0d0d0d] text-neutral-300 hover:border-neutral-600'
+                    ? 'border-zinc-100 bg-zinc-800 text-zinc-50'
+                    : 'border-zinc-800/80 bg-zinc-950 text-zinc-300 hover:border-zinc-600'
                 }`}
               >
                 <span
-                  className="inline-block h-1.5 w-4"
+                  className="inline-block h-1.5 w-4 rounded-full"
                   style={{
                     background: isApprox ? 'transparent' : color,
                     borderTop: isApprox ? `2px dashed ${color}` : undefined,
                   }}
                 />
                 <span>{rt.vehicleCode}</span>
-                <span className="text-neutral-500">
+                <span className="text-zinc-500">
                   {(rt.roadDistance ?? rt.distance).toFixed(1)}{distanceUnit}
                 </span>
               </button>

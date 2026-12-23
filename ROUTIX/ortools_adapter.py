@@ -487,7 +487,7 @@ def solve(
         for vi, v in enumerate(fleet):
             fix_c = float(v["fixedCost"] if v["fixedCost"] > 0 else default_fixed_cost)
             if fix_c > 0:
-                routing.SetFixedCostOfVehicle(int(round(fix_c * SCALE / 100.0)), vi)
+                routing.SetFixedCostOfVehicle(int(round(fix_c * SCALE)), vi)
 
         # Capacity dimension
         demands_int = [0] * num_depots + [
@@ -526,7 +526,20 @@ def solve(
 
         # Customer depot eligibility constraints + disjunction penalty so partial fleets return clean unassigned diagnostics
         max_edge = max((val for row in dist_int for val in row), default=SCALE)
-        drop_penalty = max(10_000_000, max_edge * 50)
+        max_unit_cost = (
+            max(
+                (v["costPerUnit"] if v["costPerUnit"] > 0 else (default_cost_per_unit or 1.0))
+                for v in fleet
+            )
+            if has_hetero_cost
+            else 1.0
+        )
+        max_fixed_int = max(
+            (int(round(float(v["fixedCost"] if v["fixedCost"] > 0 else default_fixed_cost) * SCALE)) for v in fleet),
+            default=0,
+        )
+        worst_round_trip = max_fixed_int + int(round(2 * max_edge * max_unit_cost))
+        drop_penalty = max(10_000_000, min(1 << 50, worst_round_trip * 10))
 
         for ci, c in enumerate(eligible_customers):
             node_idx = num_depots + ci
@@ -536,7 +549,8 @@ def solve(
                 allowed_set = set(elig_raw)
                 allowed_vehicles = [vi for vi, v in enumerate(fleet) if v["depotCode"] in allowed_set]
                 if allowed_vehicles:
-                    routing.VehicleVar(r_idx).SetValues(allowed_vehicles)
+                    # Include -1 so AddDisjunction can drop the customer cleanly if its eligible depots lack capacity
+                    routing.VehicleVar(r_idx).SetValues(allowed_vehicles + [-1])
             routing.AddDisjunction([r_idx], drop_penalty)
 
         search_params = pywrapcp.DefaultRoutingSearchParameters()

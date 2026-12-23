@@ -76,9 +76,24 @@ export function loadLocalState(): PersistedState {
           }
         : createEmptyFuelPriceConfig();
 
+    const normalizedWorkspaces: Record<string, LocalWorkspaceData> = {};
+    for (const [id, rawWs] of Object.entries(parsed.workspaces)) {
+      if (!rawWs || typeof rawWs !== 'object' || !rawWs.workspace) continue;
+      normalizedWorkspaces[id] = {
+        ...rawWs,
+        depots: Array.isArray(rawWs.depots) ? rawWs.depots : [],
+        vehicles: Array.isArray(rawWs.vehicles) ? rawWs.vehicles : [],
+        customers: Array.isArray(rawWs.customers) ? rawWs.customers : [],
+        runs: Array.isArray(rawWs.runs) ? rawWs.runs : [],
+        comparison: Array.isArray(rawWs.comparison) ? rawWs.comparison : undefined,
+      };
+    }
+    if (Object.keys(normalizedWorkspaces).length === 0) return getDefaultState();
+    const safeActiveId = normalizedWorkspaces[activeId] ? activeId : Object.keys(normalizedWorkspaces)[0];
+
     return {
-      activeWorkspaceId: activeId,
-      workspaces: parsed.workspaces,
+      activeWorkspaceId: safeActiveId,
+      workspaces: normalizedWorkspaces,
       fuelConfig,
     };
   } catch {

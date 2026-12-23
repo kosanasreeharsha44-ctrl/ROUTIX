@@ -62,15 +62,15 @@ import {
 
 const PRIMARY_NAV: Array<{ id: NavSection; label: string; icon: typeof LayoutDashboard }> = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'inputs', label: 'Input Data', icon: Database },
-  { id: 'optimize', label: 'Route Optimisation', icon: Route },
-  { id: 'compare', label: 'Algorithm Comparison', icon: BarChart3 },
-  { id: 'results', label: 'Final Results', icon: Trophy },
+  { id: 'inputs', label: 'Data', icon: Database },
+  { id: 'optimize', label: 'Optimize', icon: Route },
+  { id: 'compare', label: 'Compare', icon: BarChart3 },
+  { id: 'results', label: 'Results', icon: Trophy },
 ];
 
 const UTILITY_NAV: Array<{ id: NavSection; label: string; icon: typeof LayoutDashboard }> = [
-  { id: 'history', label: 'Run History', icon: History },
-  { id: 'settings', label: 'Settings & Sync', icon: Settings },
+  { id: 'history', label: 'History', icon: History },
+  { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 const ALL_NAV = [...PRIMARY_NAV, ...UTILITY_NAV];
@@ -815,7 +815,7 @@ export default function App() {
 
     mutateCurrent((prev) => ({
       ...prev,
-      runs: collectedRuns.length > 0 ? [...collectedRuns.reverse(), ...prev.runs] : prev.runs,
+      runs: collectedRuns.length > 0 ? [...[...collectedRuns].reverse(), ...prev.runs] : prev.runs,
       comparison: workingEntries,
       comparisonDatasetUpdatedAt: datasetStamp,
     }));
@@ -942,8 +942,12 @@ export default function App() {
   };
 
   const handleSignOut = async () => {
-    await signOutUser();
-    showToast('Signed out.');
+    try {
+      await signOutUser();
+      showToast('Signed out.');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Sign-out failed.');
+    }
   };
 
   const handlePushToCloud = async () => {
@@ -971,57 +975,54 @@ export default function App() {
   const currentNavLabel = ALL_NAV.find((n) => n.id === activeNav)?.label ?? 'Overview';
 
   return (
-    <div className="flex min-h-screen w-full bg-[#070707] text-[#f5f5f5]">
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-neutral-800 bg-[#0a0a0a] lg:flex">
-        <div className="flex h-14 items-center border-b border-neutral-800 px-5">
+    <div className="flex min-h-screen w-full bg-[#09090b] text-zinc-100">
+      <aside className="hidden w-56 shrink-0 flex-col border-r border-zinc-800/70 bg-[#0c0c0f] lg:flex">
+        <div className="flex h-14 items-center px-5">
           <button
             onClick={() => setActiveNav('overview')}
-            className="text-left text-base font-semibold tracking-[0.22em] text-white whitespace-nowrap"
+            className="text-left text-sm font-semibold tracking-[0.2em] text-zinc-50 transition hover:text-white whitespace-nowrap"
           >
             ROUTIX
           </button>
         </div>
 
-        <div className="border-b border-neutral-800 px-4 py-3">
-          <label className="block">
-            <span className="mb-1 block text-[11px] text-neutral-500">Workspace</span>
-            <select
-              value={current.workspace.id}
-              onChange={(e) => handleSwitchWorkspace(e.target.value)}
-              className="w-full truncate border border-neutral-800 bg-[#111111] px-2.5 py-1.5 text-xs text-neutral-200 focus:border-neutral-500 focus:outline-none"
-            >
-              {allWorkspaces.map((ws) => (
-                <option key={ws.id} value={ws.id}>
-                  {ws.name}
-                </option>
-              ))}
-            </select>
-          </label>
+        <div className="px-3 pb-3">
+          <select
+            aria-label="Active workspace"
+            value={current.workspace.id}
+            onChange={(e) => handleSwitchWorkspace(e.target.value)}
+            className="w-full truncate rounded-lg border border-zinc-800 bg-zinc-900/70 px-2.5 py-1.5 text-xs text-zinc-200 transition focus:border-zinc-600 focus:outline-none"
+          >
+            {allWorkspaces.map((ws) => (
+              <option key={ws.id} value={ws.id}>
+                {ws.name}
+              </option>
+            ))}
+          </select>
         </div>
 
-        <nav className="flex-1 p-3">
+        <nav className="flex-1 px-3 py-2">
           <div className="space-y-0.5">
-            {PRIMARY_NAV.map((item, idx) => {
+            {PRIMARY_NAV.map((item) => {
               const Icon = item.icon;
               const active = activeNav === item.id;
               return (
                 <button
                   key={item.id}
                   onClick={() => setActiveNav(item.id)}
-                  className={`flex w-full items-center gap-3 px-3 py-2.5 text-left text-xs font-medium transition whitespace-nowrap ${
-                    active ? 'bg-white text-black' : 'text-neutral-400 hover:bg-neutral-900 hover:text-white'
+                  className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] font-medium transition whitespace-nowrap ${
+                    active
+                      ? 'bg-zinc-100 text-zinc-950'
+                      : 'text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-100'
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
-                  <span className="flex-1 truncate">{item.label}</span>
-                  <span className={`font-mono text-[10px] ${active ? 'text-neutral-600' : 'text-neutral-600'}`}>
-                    {idx + 1}
-                  </span>
+                  <span className="truncate">{item.label}</span>
                 </button>
               );
             })}
           </div>
-          <div className="mt-4 border-t border-neutral-800/80 pt-3 space-y-0.5">
+          <div className="mt-4 space-y-0.5 border-t border-zinc-800/70 pt-3">
             {UTILITY_NAV.map((item) => {
               const Icon = item.icon;
               const active = activeNav === item.id;
@@ -1029,11 +1030,13 @@ export default function App() {
                 <button
                   key={item.id}
                   onClick={() => setActiveNav(item.id)}
-                  className={`flex w-full items-center gap-3 px-3 py-2 text-left text-xs font-medium transition whitespace-nowrap ${
-                    active ? 'bg-white text-black' : 'text-neutral-500 hover:bg-neutral-900 hover:text-neutral-200'
+                  className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] font-medium transition whitespace-nowrap ${
+                    active
+                      ? 'bg-zinc-100 text-zinc-950'
+                      : 'text-zinc-500 hover:bg-zinc-800/50 hover:text-zinc-200'
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <Icon className="h-4 w-4 shrink-0" />
                   <span>{item.label}</span>
                 </button>
               );
@@ -1041,44 +1044,46 @@ export default function App() {
           </div>
         </nav>
 
-        <div className="border-t border-neutral-800 p-4 text-[11px] text-neutral-500">
-          <div className="flex items-center justify-between">
-            <span>{current.depots.filter((d) => d.active).length} depots</span>
-            <span>{current.customers.length} stops</span>
-          </div>
-          <div className="mt-1 font-mono text-neutral-400">
-            {current.workspace.coordinateMode === 'geo' ? 'Geo · MapLibre + OSRM' : 'Planar · Euclidean'}
-          </div>
+        <div className="border-t border-zinc-800/70 px-4 py-3 text-[11px] text-zinc-500 tabular">
+          {current.depots.filter((d) => d.active).length} depots · {current.customers.length} stops
         </div>
       </aside>
 
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div className="fixed inset-0 bg-black/70" onClick={() => setMobileMenuOpen(false)} />
-          <aside className="relative z-10 flex w-64 flex-col border-r border-neutral-800 bg-[#0a0a0a]">
-            <div className="flex h-14 items-center justify-between border-b border-neutral-800 px-5">
-              <span className="text-base font-semibold tracking-[0.22em] text-white">ROUTIX</span>
-              <button onClick={() => setMobileMenuOpen(false)} aria-label="Close navigation" className="text-neutral-400 hover:text-white">
-                <X className="h-5 w-5" />
+          <div
+            className="fixed inset-0 bg-black/65 backdrop-blur-[2px]"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <aside className="relative z-10 flex w-64 flex-col border-r border-zinc-800/80 bg-[#0c0c0f]">
+            <div className="flex h-14 items-center justify-between px-5">
+              <span className="text-sm font-semibold tracking-[0.2em] text-zinc-50">ROUTIX</span>
+              <button
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Close navigation"
+                className="rounded-lg p-1 text-zinc-400 transition hover:bg-zinc-800 hover:text-white"
+              >
+                <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="border-b border-neutral-800 px-4 py-3">
+            <div className="px-3 pb-3">
               <select
+                aria-label="Active workspace"
                 value={current.workspace.id}
                 onChange={(e) => {
                   handleSwitchWorkspace(e.target.value);
                   setMobileMenuOpen(false);
                 }}
-                className="w-full border border-neutral-800 bg-[#111111] px-2.5 py-1.5 text-xs text-neutral-200"
+                className="w-full rounded-lg border border-zinc-800 bg-zinc-900/70 px-2.5 py-1.5 text-xs text-zinc-200"
               >
                 {allWorkspaces.map((ws) => (
                   <option key={ws.id} value={ws.id}>{ws.name}</option>
                 ))}
               </select>
             </div>
-            <nav className="flex-1 p-3">
+            <nav className="flex-1 px-3 py-2">
               <div className="space-y-0.5">
-                {PRIMARY_NAV.map((item, idx) => {
+                {PRIMARY_NAV.map((item) => {
                   const Icon = item.icon;
                   const active = activeNav === item.id;
                   return (
@@ -1088,18 +1093,19 @@ export default function App() {
                         setActiveNav(item.id);
                         setMobileMenuOpen(false);
                       }}
-                      className={`flex w-full items-center gap-3 px-3 py-2.5 text-left text-xs font-medium transition ${
-                        active ? 'bg-white text-black' : 'text-neutral-400 hover:bg-neutral-900 hover:text-white'
+                      className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] font-medium transition ${
+                        active
+                          ? 'bg-zinc-100 text-zinc-950'
+                          : 'text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-100'
                       }`}
                     >
                       <Icon className="h-4 w-4 shrink-0" />
-                      <span className="flex-1">{item.label}</span>
-                      <span className="font-mono text-[10px] text-neutral-600">{idx + 1}</span>
+                      <span>{item.label}</span>
                     </button>
                   );
                 })}
               </div>
-              <div className="mt-4 border-t border-neutral-800/80 pt-3 space-y-0.5">
+              <div className="mt-4 space-y-0.5 border-t border-zinc-800/70 pt-3">
                 {UTILITY_NAV.map((item) => {
                   const Icon = item.icon;
                   const active = activeNav === item.id;
@@ -1110,11 +1116,13 @@ export default function App() {
                         setActiveNav(item.id);
                         setMobileMenuOpen(false);
                       }}
-                      className={`flex w-full items-center gap-3 px-3 py-2 text-left text-xs font-medium transition ${
-                        active ? 'bg-white text-black' : 'text-neutral-500 hover:bg-neutral-900 hover:text-neutral-200'
+                      className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] font-medium transition ${
+                        active
+                          ? 'bg-zinc-100 text-zinc-950'
+                          : 'text-zinc-500 hover:bg-zinc-800/50 hover:text-zinc-200'
                       }`}
                     >
-                      <Icon className="h-3.5 w-3.5 shrink-0" />
+                      <Icon className="h-4 w-4 shrink-0" />
                       <span>{item.label}</span>
                     </button>
                   );
@@ -1126,32 +1134,36 @@ export default function App() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-neutral-800 bg-[#070707]/95 px-4 backdrop-blur sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <button onClick={() => setMobileMenuOpen(true)} aria-label="Open menu" className="p-1.5 text-neutral-300 hover:text-white lg:hidden">
-              <Menu className="h-5 w-5" />
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-zinc-800/70 bg-[#09090b]/90 px-4 backdrop-blur-md sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <button
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open menu"
+              className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-800/60 hover:text-white lg:hidden"
+            >
+              <Menu className="h-4 w-4" />
             </button>
-            <div className="flex min-w-0 items-center gap-2 text-xs text-neutral-400">
+            <div className="flex min-w-0 items-center gap-2 text-xs text-zinc-500">
               <span className="hidden truncate sm:inline">{current.workspace.name}</span>
-              <span className="hidden text-neutral-600 sm:inline">/</span>
-              <span className="truncate font-semibold text-white">{currentNavLabel}</span>
+              <span className="hidden text-zinc-700 sm:inline">/</span>
+              <span className="truncate font-medium text-zinc-100">{currentNavLabel}</span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex shrink-0 items-center gap-2">
             {user ? (
               <button
                 onClick={handlePushToCloud}
                 disabled={syncing}
-                className="flex items-center gap-1.5 border border-neutral-700 px-3 py-1.5 text-xs font-medium text-neutral-200 hover:bg-neutral-900 disabled:opacity-40 whitespace-nowrap"
+                className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-zinc-800/70 disabled:opacity-40 whitespace-nowrap"
               >
                 <Cloud className="h-3.5 w-3.5" />
-                {syncing ? 'Syncing…' : 'Sync Cloud'}
+                {syncing ? 'Syncing…' : 'Sync'}
               </button>
             ) : (
               <button
                 onClick={handleSignIn}
-                className="flex items-center gap-1.5 border border-neutral-700 px-3 py-1.5 text-xs font-medium text-neutral-200 hover:bg-neutral-900 whitespace-nowrap"
+                className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-zinc-800/70 whitespace-nowrap"
               >
                 <LogIn className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Sign In</span>
@@ -1160,10 +1172,10 @@ export default function App() {
             <button
               onClick={() => void handleRunAdaptive()}
               disabled={optimizing || comparing || current.depots.length === 0 || current.customers.length === 0}
-              className="flex items-center gap-1.5 bg-white px-3.5 py-1.5 text-xs font-semibold text-black hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap"
+              className="flex items-center gap-1.5 rounded-lg bg-zinc-100 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap"
             >
               <Play className="h-3 w-3 fill-current" />
-              {optimizing || comparing ? 'Running…' : 'Auto-Optimize'}
+              {optimizing || comparing ? 'Running…' : 'Run'}
             </button>
           </div>
         </header>
@@ -1319,16 +1331,13 @@ export default function App() {
           )}
         </main>
 
-        <footer className="border-t border-neutral-800/80 px-6 py-3 text-[11px] text-neutral-500">
-          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2">
-            <span>ROUTIX — Multi-Depot Vehicle Routing Platform</span>
-            <span>OpenFreeMap · MapLibre GL · OpenStreetMap · OSRM · Nominatim</span>
-          </div>
+        <footer className="border-t border-zinc-800/50 px-6 py-3 text-[11px] text-zinc-600">
+          <div className="mx-auto max-w-[1440px]">ROUTIX</div>
         </footer>
       </div>
 
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 border border-neutral-700 bg-[#141414] px-4 py-2.5 text-xs text-white shadow-xl">
+        <div className="fixed bottom-5 right-5 z-50 rounded-xl border border-zinc-700/80 bg-zinc-900/95 px-4 py-2.5 text-xs text-zinc-100 shadow-2xl backdrop-blur-md">
           {toast}
         </div>
       )}

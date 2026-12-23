@@ -3,12 +3,7 @@ import {
   ArrowRight,
   CheckCircle2,
   Database,
-  MapPin,
-  Package,
   Play,
-  Route,
-  Truck,
-  Users,
 } from 'lucide-react';
 import {
   Bar,
@@ -104,144 +99,124 @@ export function OverviewView({
   const isEmpty = depots.length === 0 && customers.length === 0;
 
   const statusLabel = !latestRun
-    ? 'Not Run'
+    ? 'Idle'
     : datasetStale
-      ? 'Needs Re-Run'
+      ? 'Stale'
       : latestRun.feasible
         ? 'Feasible'
         : 'Infeasible';
 
   const statusTone = !latestRun
-    ? 'text-neutral-400'
+    ? 'text-zinc-400'
     : datasetStale
       ? 'text-amber-300'
       : latestRun.feasible
-        ? 'text-white'
+        ? 'text-emerald-400'
         : 'text-red-400';
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 border-b border-neutral-800 pb-5 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-white">
-            {workspace.name}
-          </h1>
-          <p className="mt-1 max-w-2xl text-sm text-neutral-400">
-            Operational overview of depots, fleet capacity, delivery locations, and current routing status.
-          </p>
-        </div>
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <h1 className="text-xl font-semibold tracking-tight text-zinc-50">
+          {workspace.name}
+        </h1>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           <button
             onClick={() => onNavigate('inputs')}
-            className="flex items-center gap-2 border border-neutral-700 px-3.5 py-2 text-xs font-medium text-neutral-200 transition hover:bg-neutral-900 whitespace-nowrap"
+            className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900/60 px-3.5 py-2 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-zinc-800/70 whitespace-nowrap"
           >
             <Database className="h-3.5 w-3.5" />
-            Manage Inputs
+            Manage Data
           </button>
           <button
             onClick={onQuickOptimize}
             disabled={optimizing || activeDepots.length === 0 || customers.length === 0}
-            className="flex items-center gap-2 bg-white px-4 py-2 text-xs font-semibold text-black transition hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap"
+            className="flex items-center gap-1.5 rounded-lg bg-zinc-100 px-4 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap"
           >
-            <Play className="h-3.5 w-3.5 fill-current" />
-            {optimizing ? 'Optimising…' : 'Run Optimisation'}
+            <Play className="h-3 w-3 fill-current" />
+            {optimizing ? 'Running…' : 'Optimize'}
           </button>
         </div>
       </div>
 
       {isEmpty && (
-        <div className="border border-neutral-800 bg-[#0d0d0d] p-7">
-          <h2 className="text-base font-semibold text-white">No operational dataset loaded</h2>
-          <p className="mt-1.5 max-w-xl text-sm text-neutral-400">
-            Add depots, vehicles, and delivery locations manually or import CSV, Excel, or JSON files on Page 2 (Input Data Management).
-          </p>
-          <div className="mt-5">
-            <button
-              onClick={() => onNavigate('inputs')}
-              className="flex items-center gap-2 bg-white px-4 py-2.5 text-xs font-semibold text-black transition hover:bg-neutral-200"
-            >
-              Open Input Data Management
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
+        <div className="flex flex-col items-start justify-between gap-4 rounded-xl border border-zinc-800/80 bg-[#101013] p-6 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="text-sm font-medium text-zinc-100">No dataset loaded</h2>
+            <p className="mt-1 text-xs text-zinc-500">
+              Add depots, vehicles, and stops or import a CSV, Excel, or JSON file.
+            </p>
           </div>
+          <button
+            onClick={() => onNavigate('inputs')}
+            className="flex shrink-0 items-center gap-1.5 rounded-lg bg-zinc-100 px-4 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-white whitespace-nowrap"
+          >
+            Add Data
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
 
-      {/* Primary KPI Strip (5 core dashboard metrics) */}
-      <div className="grid grid-cols-2 border border-neutral-800 bg-[#0d0d0d] sm:grid-cols-3 lg:grid-cols-5">
+      {/* Flat 5-stat strip */}
+      <div className="grid grid-cols-2 divide-y divide-zinc-800/70 overflow-hidden rounded-xl border border-zinc-800/80 bg-[#101013] sm:grid-cols-3 lg:grid-cols-5 lg:divide-x lg:divide-y-0">
         <button
           onClick={() => onNavigate('inputs')}
-          className="border-b border-r border-neutral-800 p-5 text-left transition hover:bg-neutral-900/60 lg:border-b-0"
+          className="p-5 text-left transition hover:bg-zinc-800/30"
         >
-          <div className="flex items-center justify-between text-xs text-neutral-400">
-            <span>Total Depots</span>
-            <MapPin className="h-3.5 w-3.5 text-neutral-500" />
-          </div>
-          <div className="mt-2 font-mono text-2xl font-semibold text-white tabular">
+          <div className="text-xs text-zinc-500">Depots</div>
+          <div className="mt-1.5 font-mono text-2xl font-semibold text-zinc-50 tabular">
             {depots.length}
           </div>
-          <div className="mt-1 text-xs text-neutral-500 tabular">
+          <div className="mt-1 text-[11px] text-zinc-500 tabular">
             {activeDepots.length} active
           </div>
         </button>
 
         <button
           onClick={() => onNavigate('inputs')}
-          className="border-b border-r border-neutral-800 p-5 text-left transition hover:bg-neutral-900/60 lg:border-b-0"
+          className="p-5 text-left transition hover:bg-zinc-800/30"
         >
-          <div className="flex items-center justify-between text-xs text-neutral-400">
-            <span>Delivery Locations</span>
-            <Users className="h-3.5 w-3.5 text-neutral-500" />
-          </div>
-          <div className="mt-2 font-mono text-2xl font-semibold text-white tabular">
+          <div className="text-xs text-zinc-500">Stops</div>
+          <div className="mt-1.5 font-mono text-2xl font-semibold text-zinc-50 tabular">
             {customers.length}
           </div>
-          <div className="mt-1 text-xs text-neutral-500 tabular">
-            {customers.filter((c) => c.priority === 'critical' || c.priority === 'high').length} priority stops
+          <div className="mt-1 text-[11px] text-zinc-500 tabular">
+            {customers.filter((c) => c.priority === 'critical' || c.priority === 'high').length} priority
           </div>
         </button>
 
         <button
           onClick={() => onNavigate('inputs')}
-          className="border-b border-r border-neutral-800 p-5 text-left transition hover:bg-neutral-900/60 lg:border-b-0"
+          className="p-5 text-left transition hover:bg-zinc-800/30"
         >
-          <div className="flex items-center justify-between text-xs text-neutral-400">
-            <span>Total Vehicles</span>
-            <Truck className="h-3.5 w-3.5 text-neutral-500" />
-          </div>
-          <div className="mt-2 font-mono text-2xl font-semibold text-white tabular">
+          <div className="text-xs text-zinc-500">Vehicles</div>
+          <div className="mt-1.5 font-mono text-2xl font-semibold text-zinc-50 tabular">
             {totalVehicleCount}
           </div>
-          <div className="mt-1 text-xs text-neutral-500 tabular">
-            {totalCapacity.toLocaleString('en-IN')} total cap
+          <div className="mt-1 text-[11px] text-zinc-500 tabular">
+            {totalCapacity.toLocaleString('en-IN')} cap
           </div>
         </button>
 
         <button
           onClick={() => onNavigate('optimize')}
-          className="border-b border-r border-neutral-800 p-5 text-left transition hover:bg-neutral-900/60 sm:border-b-0"
+          className="p-5 text-left transition hover:bg-zinc-800/30"
         >
-          <div className="flex items-center justify-between text-xs text-neutral-400">
-            <span>Total Deliveries</span>
-            <Package className="h-3.5 w-3.5 text-neutral-500" />
-          </div>
-          <div className="mt-2 font-mono text-2xl font-semibold text-white tabular">
+          <div className="text-xs text-zinc-500">Demand</div>
+          <div className="mt-1.5 font-mono text-2xl font-semibold text-zinc-50 tabular">
             {totalDemand.toLocaleString('en-IN')}
           </div>
-          <div className="mt-1 text-xs text-neutral-500 tabular">
-            {latestRun ? `${deliveriesAssigned}/${customers.length} routed` : `${Math.min(999, demandRatioPct).toFixed(0)}% of cap`}
+          <div className="mt-1 text-[11px] text-zinc-500 tabular">
+            {latestRun ? `${deliveriesAssigned}/${customers.length} routed` : `${Math.min(999, demandRatioPct).toFixed(0)}% load`}
           </div>
         </button>
 
         <button
           onClick={() => onNavigate(latestRun ? 'results' : 'optimize')}
-          className="col-span-2 p-5 text-left transition hover:bg-neutral-900/60 sm:col-span-1"
+          className="col-span-2 p-5 text-left transition hover:bg-zinc-800/30 sm:col-span-1"
         >
-          <div className="flex items-center justify-between text-xs text-neutral-400">
-            <span>Optimisation Status</span>
-            <Route className="h-3.5 w-3.5 text-neutral-500" />
-          </div>
-          <div className={`mt-2 flex items-center gap-2 text-xl font-semibold ${statusTone}`}>
+          <div className="text-xs text-zinc-500">Status</div>
+          <div className={`mt-1.5 flex items-center gap-1.5 text-xl font-semibold ${statusTone}`}>
             {latestRun?.feasible && !datasetStale ? (
               <CheckCircle2 className="h-4 w-4 shrink-0" />
             ) : latestRun ? (
@@ -249,31 +224,22 @@ export function OverviewView({
             ) : null}
             <span>{statusLabel}</span>
           </div>
-          <div className="mt-1 text-xs text-neutral-500 tabular">
-            {bestRun
-              ? `Best: ${bestRun.totalDistance.toFixed(2)} ${bestRun.distanceUnit}`
-              : 'No feasible route yet'}
+          <div className="mt-1 text-[11px] text-zinc-500 tabular">
+            {bestRun ? `Best ${bestRun.totalDistance.toFixed(2)} ${bestRun.distanceUnit}` : 'No run yet'}
           </div>
         </button>
       </div>
 
-      {/* Main Split: Operational Map + Operational Statistics */}
+      {/* Main Split: Map + Capacity */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <div className="xl:col-span-2">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-semibold text-white">
-                Operational Map
-              </h2>
-              <p className="text-[11px] text-neutral-500">
-                Real coordinates for depots (squares) and delivery locations (circles). Click markers for details.
-              </p>
-            </div>
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-medium text-zinc-200">Map</h2>
             <button
               onClick={() => onNavigate('optimize')}
-              className="flex items-center gap-1 text-xs text-neutral-400 transition hover:text-white whitespace-nowrap"
+              className="flex items-center gap-1 text-xs text-zinc-400 transition hover:text-zinc-100 whitespace-nowrap"
             >
-              Open Route Optimisation
+              Open Optimize
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
@@ -290,84 +256,85 @@ export function OverviewView({
             }
             distanceUnit={latestRun?.distanceUnit ?? workspace.distanceUnit}
             mapConfig={mapConfig}
-            heightClass="h-[420px]"
+            heightClass="h-[430px]"
           />
         </div>
 
-        <div className="flex flex-col border border-neutral-800 bg-[#0d0d0d] p-5">
-          <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
-            <h2 className="text-sm font-semibold text-white">Depot Capacity vs. Load</h2>
-            <span className="font-mono text-[11px] text-neutral-500">
+        <div className="flex flex-col rounded-xl border border-zinc-800/80 bg-[#101013] p-5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-medium text-zinc-200">Capacity vs. Load</h2>
+            <span className="font-mono text-[11px] text-zinc-500">
               {latestRun ? getAlgorithmShortName(latestRun.algorithm) : '—'}
             </span>
           </div>
           <div className="mt-4 h-[230px] w-full">
             {depotChartData.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-xs text-neutral-500">
-                No depot data available.
+              <div className="flex h-full items-center justify-center text-xs text-zinc-600">
+                No depot data
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={depotChartData}
-                  margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
+                  margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
                 >
-                  <CartesianGrid stroke="#1f1f1f" strokeDasharray="3 3" vertical={false} />
+                  <CartesianGrid stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" vertical={false} />
                   <XAxis
                     dataKey="name"
-                    tick={{ fill: '#a3a3a3', fontSize: 11 }}
-                    axisLine={{ stroke: '#2a2a2a' }}
+                    tick={{ fill: '#a1a1aa', fontSize: 11 }}
+                    axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fill: '#737373', fontSize: 11 }}
+                    tick={{ fill: '#71717a', fontSize: 11 }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <Tooltip
                     contentStyle={{
-                      background: '#111111',
-                      border: '1px solid #333333',
+                      background: '#141418',
+                      border: '1px solid rgba(255,255,255,0.12)',
+                      borderRadius: '8px',
                       fontSize: '12px',
-                      color: '#fff',
+                      color: '#f4f4f5',
                     }}
                   />
-                  <Bar dataKey="capacity" name="Capacity" fill="#3a3a3a" />
-                  <Bar dataKey="assigned" name="Assigned Load" fill="#ffffff" />
+                  <Bar dataKey="capacity" name="Capacity" fill="#3f3f46" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="assigned" name="Load" fill="#f4f4f5" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}
           </div>
 
-          <div className="mt-auto space-y-3 border-t border-neutral-800 pt-4 text-xs">
+          <div className="mt-auto space-y-4 border-t border-zinc-800/70 pt-4 text-xs">
             <div className="grid grid-cols-2 gap-3 text-[11px]">
               <div>
-                <div className="text-neutral-500">Routes Generated</div>
-                <div className="mt-0.5 font-mono text-sm font-semibold text-white tabular">
+                <div className="text-zinc-500">Routes</div>
+                <div className="mt-0.5 font-mono text-sm font-semibold text-zinc-100 tabular">
                   {latestRun ? latestRun.routeCount : '—'}
                 </div>
               </div>
               <div>
-                <div className="text-neutral-500">Fleet Utilisation</div>
-                <div className="mt-0.5 font-mono text-sm font-semibold text-white tabular">
+                <div className="text-zinc-500">Utilisation</div>
+                <div className="mt-0.5 font-mono text-sm font-semibold text-zinc-100 tabular">
                   {latestRun ? `${latestRun.vehicleUtilizationPct.toFixed(1)}%` : '—'}
                 </div>
               </div>
               <div>
-                <div className="text-neutral-500">Unassigned Stops</div>
+                <div className="text-zinc-500">Unassigned</div>
                 <div
                   className={`mt-0.5 font-mono text-sm font-semibold tabular ${
                     latestRun && latestRun.unassignedCustomers.length > 0
                       ? 'text-red-400'
-                      : 'text-white'
+                      : 'text-zinc-100'
                   }`}
                 >
                   {latestRun ? latestRun.unassignedCustomers.length : '—'}
                 </div>
               </div>
               <div>
-                <div className="text-neutral-500">Avg. Demand / Stop</div>
-                <div className="mt-0.5 font-mono text-sm font-semibold text-white tabular">
+                <div className="text-zinc-500">Avg. Demand</div>
+                <div className="mt-0.5 font-mono text-sm font-semibold text-zinc-100 tabular">
                   {customers.length > 0
                     ? (totalDemand / customers.length).toFixed(1)
                     : '—'}
@@ -376,20 +343,20 @@ export function OverviewView({
             </div>
 
             <div>
-              <div className="flex items-center justify-between py-1">
-                <span className="text-neutral-400">Demand / Fleet Capacity</span>
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="text-zinc-500">Fleet load ratio</span>
                 <span
                   className={`font-mono font-medium tabular ${
-                    totalDemand > totalCapacity ? 'text-red-400' : 'text-white'
+                    totalDemand > totalCapacity ? 'text-red-400' : 'text-zinc-200'
                   }`}
                 >
                   {demandRatioPct.toFixed(1)}%
                 </span>
               </div>
-              <div className="mt-1 h-1.5 w-full overflow-hidden bg-neutral-800">
+              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
                 <div
-                  className={`h-full transition-all duration-300 ${
-                    totalDemand > totalCapacity ? 'bg-red-500' : 'bg-white'
+                  className={`h-full rounded-full transition-all duration-300 ${
+                    totalDemand > totalCapacity ? 'bg-red-500' : 'bg-zinc-100'
                   }`}
                   style={{ width: `${Math.min(100, demandRatioPct)}%` }}
                 />

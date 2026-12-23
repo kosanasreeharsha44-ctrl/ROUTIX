@@ -457,14 +457,58 @@ def solve(
             depot_locs.append(loc)
             depot_objs.append(model.add_depot(loc, name=str(d["code"])))
 
-        # Compute prize large enough to prioritize serving every feasible customer
+        try:
+            from pyvrp import constants as pyvrp_constants
+            pyvrp_max_val = int(getattr(pyvrp_constants, "MAX_VALUE", 1 << 44))
+        except Exception:
+            pyvrp_max_val = 1 << 44
+
+        # Compute max finite distance and duration across matrix
         max_edge_val = 0.0
         for row in dist_mat:
             for val in row:
                 if val < 1e8 and val > max_edge_val:
                     max_edge_val = val
-        # Keep prize safely below int64 overflow while dominating routing costs
-        prize_int = max(1_000_000, min(50_000_000, int(round(max(100.0, max_edge_val * 25.0) * SCALE))))
+
+        # Dynamically choose dist_scale so edge integers stay safe across tiny planar and huge geo instances
+        dist_scale = float(SCALE)
+        if max_edge_val * dist_scale > 100_000_000.0:
+            dist_scale = max(1.0, 100_000_000.0 / max(1.0, max_edge_val))
+        max_edge_int = max(1, int(round(max_edge_val * dist_scale)))
+
+        # Compute true unit distance costs and fixed costs for every vehicle in fleet
+        veh_unit_costs = [
+            float(v["costPerUnit"] if v["costPerUnit"] > 0 else (default_cost_per_unit if default_cost_per_unit > 0 else 1.0))
+            for v in fleet
+        ]
+        veh_fixed_costs = [
+            float(v["fixedCost"] if v["fixedCost"] > 0 else default_fixed_cost)
+            for v in fleet
+        ]
+        max_unit_cost_raw = max(veh_unit_costs, default=1.0)
+        max_fixed_cost_raw = max(veh_fixed_costs, default=0.0)
+        num_clients = max(1, len(eligible_customers))
+
+        # Keep cost_scale balanced so fixedCost and costPerUnit * distance share the EXACT same integer currency scale,
+        # AND total client prizes remain safely below pyvrp_max_val to avoid internal overflow.
+        total_prize_budget = max(1_000_000, pyvrp_max_val // 16)
+        max_prize_per_client = max(100_000, total_prize_budget // num_clients)
+        worst_round_trip_raw = max_fixed_cost_raw + 2.0 * max_edge_val * max_unit_cost_raw
+        # Desired factor: 10.0 gives 0.1-unit currency resolution while matching dist_scale
+        denom = max(1.0, worst_round_trip_raw * dist_scale * 10.0)
+        cost_scale = min(10.0, float(max_prize_per_client) / denom)
+        # Ensure positive integer unit_distance_cost for the most expensive vehicle while preserving relative ratios
+        if max_unit_cost_raw * cost_scale < 1.0:
+            cost_scale = 1.0 / max(1e-9, max_unit_cost_raw)
+
+        unit_costs_int = [max(1, int(round(uc * cost_scale))) for uc in veh_unit_costs]
+        fixed_costs_int = [max(0, int(round(fc * cost_scale * dist_scale))) for fc in veh_fixed_costs]
+
+        # Recompute exact integer worst-case round-trip cost and set prize strictly dominating it (10x margin)
+        worst_round_trip_int = max(fixed_costs_int, default=0) + 2 * max_edge_int * max(unit_costs_int, default=1)
+        prize_int = min(max_prize_per_client, max(1_000_000, worst_round_trip_int * 10))
+        if prize_int <= worst_round_trip_int:
+            prize_int = max(worst_round_trip_int * 2, min(pyvrp_max_val // (num_clients * 4), worst_round_trip_int + 1_000_000))
 
         client_locs = []
         client_allowed_depots: list[set[str]] = []
@@ -478,7 +522,7 @@ def solve(
             allowed_set = {dc for dc in elig_raw if dc in dep_codes_all} if elig_raw else set(dep_codes_all)
             client_allowed_depots.append(allowed_set)
             demand_int = max(0, int(round(float(c.get("demand", 0)) * SCALE)))
-            # Mark optional with high prize so partial/over-capacity fleets return explicit unassigned customers instead of failing
+            # Mark optional with strictly dominating prize so infeasible/over-capacity fleets return explicit unassigned customers
             model.add_client(
                 loc,
                 delivery=[demand_int],
@@ -511,39 +555,40 @@ def solve(
                     if not (allowed_loc_mask[i_pos] and allowed_loc_mask[j_pos]):
                         continue
                     mj = all_matrix_idxs[j_pos]
-                    dist_int = max(0, int(round(dist_mat[mi][mj] * SCALE)))
-                    dur_int = max(0, int(round(dur_mat[mi][mj] * SCALE)))
+                    dist_int = max(0, int(round(dist_mat[mi][mj] * dist_scale)))
+                    dur_int = max(0, int(round(dur_mat[mi][mj] * dist_scale)))
                     model.add_edge(frm_loc, to_loc, distance=dist_int, duration=dur_int, profile=prof)
 
         # Add heterogeneous vehicle types (one VehicleType per individual vehicle slot to track exact vehicle codes & max_distance)
         depot_idx_by_code = {d["code"]: idx for idx, d in enumerate(active_depots)}
-        for v in fleet:
+        for vi, v in enumerate(fleet):
             di = depot_idx_by_code[v["depotCode"]]
             cap_int = max(1, int(round(v["capacity"] * SCALE)))
             max_dist_kw = {}
             if v.get("maxDistance") is not None:
-                max_dist_kw["max_distance"] = max(1, int(round(float(v["maxDistance"]) * SCALE)))
-            fixed_cost_int = max(0, int(round(float(v.get("fixedCost") or default_fixed_cost) * 10)))
-            unit_dist_cost_raw = float(v.get("costPerUnit") or default_cost_per_unit or 1.0)
-            unit_dist_cost_int = max(1, int(round(unit_dist_cost_raw * 10))) if unit_dist_cost_raw > 0 else 1
+                max_dist_kw["max_distance"] = max(1, int(round(float(v["maxDistance"]) * dist_scale)))
             model.add_vehicle_type(
                 num_available=1,
                 capacity=[cap_int],
                 start_depot=depot_objs[di],
                 end_depot=depot_objs[di],
-                fixed_cost=fixed_cost_int,
-                unit_distance_cost=unit_dist_cost_int,
+                fixed_cost=fixed_costs_int[vi],
+                unit_distance_cost=unit_costs_int[vi],
                 unit_duration_cost=0,
                 profile=depot_profiles[di],
                 name=v["code"],
                 **max_dist_kw,
             )
 
+        safe_missing = min(
+            MISSING_EDGE,
+            max(max_edge_int * 100, pyvrp_max_val // max(16, 4 * max(unit_costs_int, default=1))),
+        )
         res = model.solve(
             stop=MaxRuntime(seconds),
             seed=seed,
             display=False,
-            missing_value=MISSING_EDGE,
+            missing_value=safe_missing,
         )
 
         # Extract routes using exact 0.14.1 ScheduledActivity indexing:

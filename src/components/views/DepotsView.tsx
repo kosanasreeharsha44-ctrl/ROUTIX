@@ -45,6 +45,9 @@ const EMPTY_FORM: DepotFormState = {
   active: true,
 };
 
+const inputCls =
+  'w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 placeholder:text-zinc-600 transition focus:border-zinc-500 focus:outline-none';
+
 export function DepotsView({
   depots,
   coordinateMode,
@@ -65,7 +68,7 @@ export function DepotsView({
     const lat = Number(form.lat);
     const lng = Number(form.lng);
     if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
-      setError('Enter valid latitude (-90..90) and longitude (-180..180) before looking up the address.');
+      setError('Enter valid latitude (-90..90) and longitude (-180..180).');
       return;
     }
     setGeocoding(true);
@@ -134,20 +137,20 @@ export function DepotsView({
     const capacity = Number(form.capacity);
 
     if (!code || !name) {
-      setError('Depot code and name are required.');
+      setError('Code and name are required.');
       return;
     }
     const duplicate = depots.find((d) => d.code.toLowerCase() === code.toLowerCase() && d.id !== editingId);
     if (duplicate) {
-      setError(`Depot code "${code}" already exists.`);
+      setError(`Code "${code}" already exists.`);
       return;
     }
     if (!Number.isFinite(vehicles) || vehicles < 0 || vehicles > 500) {
-      setError('Vehicle count must be between 0 and 500.');
+      setError('Vehicle count must be 0–500.');
       return;
     }
     if (!Number.isFinite(capacity) || capacity <= 0) {
-      setError('Vehicle capacity must be greater than 0.');
+      setError('Capacity must be > 0.');
       return;
     }
 
@@ -160,13 +163,13 @@ export function DepotsView({
       lat = Number(form.lat);
       lng = Number(form.lng);
       if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
-        setError('Valid latitude (-90 to 90) and longitude (-180 to 180) are required.');
+        setError('Valid lat (-90..90) and lng (-180..180) required.');
         return;
       }
       x = lng;
       y = lat;
     } else if (!Number.isFinite(x) || !Number.isFinite(y)) {
-      setError('Coordinates X and Y must be valid numbers.');
+      setError('X and Y must be valid numbers.');
       return;
     }
 
@@ -198,32 +201,13 @@ export function DepotsView({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {!embedded && (
-        <div className="flex flex-col justify-between gap-4 border-b border-neutral-800 pb-5 sm:flex-row sm:items-end">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-white">Depots</h1>
-            <p className="mt-1 text-sm text-neutral-400">
-              Manage dispatch hubs, coordinates, fleet counts, and default vehicle capacities.
-            </p>
-          </div>
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="text-xl font-semibold tracking-tight text-zinc-50">Depots</h1>
           <button
             onClick={openCreate}
-            className="flex items-center gap-2 bg-white px-4 py-2 text-xs font-semibold text-black transition hover:bg-neutral-200 whitespace-nowrap shrink-0"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Add Depot
-          </button>
-        </div>
-      )}
-      {embedded && (
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-xs text-neutral-400">
-            Configure dispatch depots, coordinates, fleet counts, operating hours, and capacity constraints.
-          </p>
-          <button
-            onClick={openCreate}
-            className="flex items-center gap-2 bg-white px-3.5 py-2 text-xs font-semibold text-black transition hover:bg-neutral-200 whitespace-nowrap shrink-0"
+            className="flex shrink-0 items-center gap-1.5 rounded-lg bg-zinc-100 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-white whitespace-nowrap"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Depot
@@ -231,98 +215,109 @@ export function DepotsView({
         </div>
       )}
 
-      {/* Filters */}
+      {/* Search, filter & action row */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative w-full max-w-sm">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-500" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search depots by code, name, or address…"
-            className="w-full border border-neutral-800 bg-[#0d0d0d] py-2 pl-9 pr-3 text-xs text-white placeholder:text-neutral-500 focus:border-neutral-500 focus:outline-none"
-          />
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search depots…"
+              className="w-full rounded-lg border border-zinc-800/80 bg-[#101013] py-1.5 pl-9 pr-3 text-xs text-zinc-100 placeholder:text-zinc-500 transition focus:border-zinc-600 focus:outline-none"
+            />
+          </div>
+          <div className="inline-flex items-center gap-0.5 rounded-lg border border-zinc-800/80 bg-[#101013] p-0.5">
+            {(['all', 'active', 'inactive'] as const).map((status) => (
+              <button
+                key={status}
+                onClick={() => setStatusFilter(status)}
+                className={`rounded-md px-2.5 py-1 text-xs font-medium capitalize transition whitespace-nowrap ${
+                  statusFilter === status
+                    ? 'bg-zinc-100 text-zinc-950'
+                    : 'text-zinc-400 hover:text-zinc-100'
+                }`}
+              >
+                {status}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="flex items-center gap-1 border border-neutral-800 bg-[#0d0d0d] p-1">
-          {(['all', 'active', 'inactive'] as const).map((status) => (
-            <button
-              key={status}
-              onClick={() => setStatusFilter(status)}
-              className={`px-3 py-1 text-xs font-medium capitalize transition whitespace-nowrap ${
-                statusFilter === status
-                  ? 'bg-white text-black'
-                  : 'text-neutral-400 hover:text-white'
-              }`}
-            >
-              {status}
-            </button>
-          ))}
-        </div>
+        {embedded && (
+          <button
+            onClick={openCreate}
+            className="flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-zinc-100 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-white whitespace-nowrap"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Add Depot
+          </button>
+        )}
       </div>
 
       {/* Table */}
-      <div className="border border-neutral-800 bg-[#0d0d0d]">
+      <div className="overflow-hidden rounded-xl border border-zinc-800/80 bg-[#101013]">
         {filtered.length === 0 ? (
-          <div className="px-6 py-12 text-center text-sm text-neutral-400">
-            No depots match your filters.
+          <div className="px-6 py-12 text-center text-xs text-zinc-500">
+            No depots found.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-neutral-800 text-neutral-500">
+                <tr className="border-b border-zinc-800/70 text-[11px] text-zinc-500">
                   <th className="px-5 py-3 font-medium">Code</th>
                   <th className="px-4 py-3 font-medium">Name</th>
                   <th className="px-4 py-3 font-medium">
-                    {coordinateMode === 'geo' ? 'Lat / Lng' : 'Coordinates (X, Y)'}
+                    {coordinateMode === 'geo' ? 'Coordinates' : 'X, Y'}
                   </th>
                   <th className="px-4 py-3 text-right font-medium">Vehicles</th>
-                  <th className="px-4 py-3 text-right font-medium">Capacity / Veh</th>
+                  <th className="px-4 py-3 text-right font-medium">Cap / Veh</th>
                   <th className="px-4 py-3 text-right font-medium">Total Cap</th>
                   <th className="px-4 py-3 font-medium">Status</th>
                   <th className="px-5 py-3 text-right font-medium">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-800/80">
+              <tbody className="divide-y divide-zinc-800/50">
                 {filtered.map((d) => (
-                  <tr key={d.id} className="transition hover:bg-neutral-900/60">
-                    <td className="px-5 py-3 font-mono font-semibold text-white">{d.code}</td>
-                    <td className="px-4 py-3 text-neutral-200">
+                  <tr key={d.id} className="transition hover:bg-zinc-800/30">
+                    <td className="px-5 py-2.5 font-mono font-medium text-zinc-100">{d.code}</td>
+                    <td className="px-4 py-2.5 text-zinc-200">
                       <div>{d.name}</div>
-                      {d.address && <div className="text-[11px] text-neutral-500">{d.address}</div>}
+                      {d.address && <div className="max-w-[260px] truncate text-[11px] text-zinc-500">{d.address}</div>}
                     </td>
-                    <td className="px-4 py-3 font-mono text-neutral-300 tabular">
+                    <td className="px-4 py-2.5 font-mono text-zinc-400 tabular whitespace-nowrap">
                       {coordinateMode === 'geo'
                         ? `${(d.lat ?? d.y).toFixed(4)}, ${(d.lng ?? d.x).toFixed(4)}`
                         : `${d.x}, ${d.y}`}
                     </td>
-                    <td className="px-4 py-3 text-right font-mono text-white tabular">{d.vehicles}</td>
-                    <td className="px-4 py-3 text-right font-mono text-neutral-300 tabular">{d.capacity}</td>
-                    <td className="px-4 py-3 text-right font-mono text-white tabular">
+                    <td className="px-4 py-2.5 text-right font-mono text-zinc-100 tabular">{d.vehicles}</td>
+                    <td className="px-4 py-2.5 text-right font-mono text-zinc-400 tabular">{d.capacity}</td>
+                    <td className="px-4 py-2.5 text-right font-mono text-zinc-100 tabular">
                       {(d.vehicles * d.capacity).toLocaleString()}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-2.5">
                       <button
                         onClick={() => onUpdateDepot({ ...d, active: !d.active })}
                         className={`text-xs font-medium underline-offset-4 hover:underline ${
-                          d.active ? 'text-white' : 'text-neutral-500'
+                          d.active ? 'text-emerald-400' : 'text-zinc-500'
                         }`}
                       >
                         {d.active ? 'Active' : 'Inactive'}
                       </button>
                     </td>
-                    <td className="px-5 py-3 text-right">
-                      <div className="inline-flex items-center gap-2">
+                    <td className="px-5 py-2.5 text-right">
+                      <div className="inline-flex items-center gap-1.5">
                         <button
                           onClick={() => openEdit(d)}
                           aria-label={`Edit depot ${d.code}`}
-                          className="p-1 text-neutral-400 transition hover:text-white"
+                          className="rounded-md p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-100"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
                         <button
                           onClick={() => onDeleteDepot(d.id)}
                           aria-label={`Delete depot ${d.code}`}
-                          className="p-1 text-neutral-500 transition hover:text-red-400"
+                          className="rounded-md p-1.5 text-zinc-500 transition hover:bg-red-950/50 hover:text-red-400"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -338,42 +333,42 @@ export function DepotsView({
 
       {/* Add / Edit Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-lg border border-neutral-700 bg-[#111111]">
-            <div className="flex items-center justify-between border-b border-neutral-800 px-6 py-4">
-              <h2 className="text-sm font-semibold text-white">
-                {editingId ? 'Edit Depot' : 'Add New Depot'}
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-[2px]">
+          <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-xl border border-zinc-800 bg-[#111114] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-zinc-800/80 px-5 py-4">
+              <h2 className="text-sm font-semibold text-zinc-100">
+                {editingId ? 'Edit Depot' : 'Add Depot'}
               </h2>
               <button
                 onClick={() => setModalOpen(false)}
                 aria-label="Close modal"
-                className="text-neutral-400 hover:text-white"
+                className="rounded-lg p-1 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-100"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <form onSubmit={handleSubmit} className="space-y-4 p-6 text-xs">
+            <form onSubmit={handleSubmit} className="space-y-4 p-5 text-xs">
               {error && (
-                <div className="border border-red-900/60 bg-red-950/30 px-3 py-2 text-red-300">
+                <div className="rounded-lg border border-red-900/60 bg-red-950/25 px-3 py-2 text-red-300">
                   {error}
                 </div>
               )}
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-3.5">
                 <label className="block">
-                  <span className="mb-1 block text-neutral-400">Depot Code *</span>
+                  <span className="mb-1 block text-zinc-400">Code *</span>
                   <input
                     value={form.code}
                     onChange={(e) => setForm({ ...form, code: e.target.value })}
-                    className="w-full border border-neutral-700 bg-[#0a0a0a] px-3 py-2 font-mono text-white focus:border-white focus:outline-none"
+                    className={`${inputCls} font-mono`}
                     required
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-neutral-400">Display Name *</span>
+                  <span className="mb-1 block text-zinc-400">Name *</span>
                   <input
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    className="w-full border border-neutral-700 bg-[#0a0a0a] px-3 py-2 text-white focus:border-white focus:outline-none"
+                    className={inputCls}
                     required
                   />
                 </label>
@@ -382,10 +377,10 @@ export function DepotsView({
               {coordinateMode === 'geo' ? (
                 <div className="space-y-3">
                   <div>
-                    <span className="mb-1 block text-neutral-400">Address Lookup (OpenStreetMap Nominatim)</span>
+                    <span className="mb-1 block text-zinc-400">Address Lookup</span>
                     <AddressSearchInput
                       compact
-                      placeholder="Search depot address, city, or landmark…"
+                      placeholder="Search address or landmark…"
                       onSelect={(res) =>
                         setForm((prev) => ({
                           ...prev,
@@ -396,28 +391,28 @@ export function DepotsView({
                       }
                     />
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-2 gap-3.5">
                     <label className="block">
-                      <span className="mb-1 block text-neutral-400">Latitude *</span>
+                      <span className="mb-1 block text-zinc-400">Latitude *</span>
                       <input
                         type="number"
                         step="any"
-                        placeholder="e.g. 51.5074"
+                        placeholder="51.5074"
                         value={form.lat}
                         onChange={(e) => setForm({ ...form, lat: e.target.value })}
-                        className="w-full border border-neutral-700 bg-[#0a0a0a] px-3 py-2 font-mono text-white focus:border-white focus:outline-none"
+                        className={`${inputCls} font-mono`}
                         required
                       />
                     </label>
                     <label className="block">
-                      <span className="mb-1 block text-neutral-400">Longitude *</span>
+                      <span className="mb-1 block text-zinc-400">Longitude *</span>
                       <input
                         type="number"
                         step="any"
-                        placeholder="e.g. -0.1278"
+                        placeholder="-0.1278"
                         value={form.lng}
                         onChange={(e) => setForm({ ...form, lng: e.target.value })}
-                        className="w-full border border-neutral-700 bg-[#0a0a0a] px-3 py-2 font-mono text-white focus:border-white focus:outline-none"
+                        className={`${inputCls} font-mono`}
                         required
                       />
                     </label>
@@ -426,130 +421,130 @@ export function DepotsView({
                     type="button"
                     disabled={geocoding}
                     onClick={() => void handleReverseLookup()}
-                    className="flex items-center gap-1.5 border border-neutral-700 px-3 py-1.5 text-[11px] text-neutral-300 hover:bg-neutral-900 hover:text-white disabled:opacity-50"
+                    className="flex items-center gap-1.5 rounded-lg border border-zinc-800 px-3 py-1.5 text-[11px] text-zinc-300 transition hover:bg-zinc-800/70 hover:text-zinc-100 disabled:opacity-50"
                   >
                     {geocoding && <Loader2 className="h-3 w-3 animate-spin" />}
-                    Look up street address from coordinates
+                    Reverse lookup address
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-3.5">
                   <label className="block">
-                    <span className="mb-1 block text-neutral-400">X Coordinate *</span>
+                    <span className="mb-1 block text-zinc-400">X *</span>
                     <input
                       type="number"
                       step="any"
                       value={form.x}
                       onChange={(e) => setForm({ ...form, x: e.target.value })}
-                      className="w-full border border-neutral-700 bg-[#0a0a0a] px-3 py-2 font-mono text-white focus:border-white focus:outline-none"
+                      className={`${inputCls} font-mono`}
                       required
                     />
                   </label>
                   <label className="block">
-                    <span className="mb-1 block text-neutral-400">Y Coordinate *</span>
+                    <span className="mb-1 block text-zinc-400">Y *</span>
                     <input
                       type="number"
                       step="any"
                       value={form.y}
                       onChange={(e) => setForm({ ...form, y: e.target.value })}
-                      className="w-full border border-neutral-700 bg-[#0a0a0a] px-3 py-2 font-mono text-white focus:border-white focus:outline-none"
+                      className={`${inputCls} font-mono`}
                       required
                     />
                   </label>
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-3.5">
                 <label className="block">
-                  <span className="mb-1 block text-neutral-400">Fleet Count *</span>
+                  <span className="mb-1 block text-zinc-400">Vehicles *</span>
                   <input
                     type="number"
                     min="0"
                     max="500"
                     value={form.vehicles}
                     onChange={(e) => setForm({ ...form, vehicles: e.target.value })}
-                    className="w-full border border-neutral-700 bg-[#0a0a0a] px-3 py-2 font-mono text-white focus:border-white focus:outline-none"
+                    className={`${inputCls} font-mono`}
                     required
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-neutral-400">Capacity per Vehicle *</span>
+                  <span className="mb-1 block text-zinc-400">Cap / Vehicle *</span>
                   <input
                     type="number"
                     min="1"
                     step="any"
                     value={form.capacity}
                     onChange={(e) => setForm({ ...form, capacity: e.target.value })}
-                    className="w-full border border-neutral-700 bg-[#0a0a0a] px-3 py-2 font-mono text-white focus:border-white focus:outline-none"
+                    className={`${inputCls} font-mono`}
                     required
                   />
                 </label>
               </div>
 
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-3 gap-3">
                 <label className="block">
-                  <span className="mb-1 block text-neutral-400">Open Time (HH:MM)</span>
+                  <span className="mb-1 block text-zinc-400">Open</span>
                   <input
                     type="time"
                     value={form.operatingHoursStart}
                     onChange={(e) => setForm({ ...form, operatingHoursStart: e.target.value })}
-                    className="w-full border border-neutral-700 bg-[#0a0a0a] px-2.5 py-2 font-mono text-white focus:border-white focus:outline-none"
+                    className={`${inputCls} px-2.5 font-mono`}
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-neutral-400">Close Time (HH:MM)</span>
+                  <span className="mb-1 block text-zinc-400">Close</span>
                   <input
                     type="time"
                     value={form.operatingHoursEnd}
                     onChange={(e) => setForm({ ...form, operatingHoursEnd: e.target.value })}
-                    className="w-full border border-neutral-700 bg-[#0a0a0a] px-2.5 py-2 font-mono text-white focus:border-white focus:outline-none"
+                    className={`${inputCls} px-2.5 font-mono`}
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-neutral-400">Max Daily Orders</span>
+                  <span className="mb-1 block text-zinc-400">Max Orders</span>
                   <input
                     type="number"
                     min="0"
-                    placeholder="Unlimited"
+                    placeholder="∞"
                     value={form.maxDailyOrders}
                     onChange={(e) => setForm({ ...form, maxDailyOrders: e.target.value })}
-                    className="w-full border border-neutral-700 bg-[#0a0a0a] px-2.5 py-2 font-mono text-white placeholder:text-neutral-600 focus:border-white focus:outline-none"
+                    className={`${inputCls} px-2.5 font-mono`}
                   />
                 </label>
               </div>
 
               <label className="block">
-                <span className="mb-1 block text-neutral-400">Address / Location Note</span>
+                <span className="mb-1 block text-zinc-400">Address / Note</span>
                 <input
                   value={form.address}
                   onChange={(e) => setForm({ ...form, address: e.target.value })}
-                  className="w-full border border-neutral-700 bg-[#0a0a0a] px-3 py-2 text-white focus:border-white focus:outline-none"
+                  className={inputCls}
                 />
               </label>
 
-              <label className="flex items-center gap-2 text-neutral-300">
+              <label className="flex items-center gap-2 text-zinc-300">
                 <input
                   type="checkbox"
                   checked={form.active}
                   onChange={(e) => setForm({ ...form, active: e.target.checked })}
-                  className="accent-white"
+                  className="accent-zinc-100"
                 />
-                Depot active for route dispatch
+                Active
               </label>
 
-              <div className="flex justify-end gap-2 border-t border-neutral-800 pt-4">
+              <div className="flex justify-end gap-2 border-t border-zinc-800/80 pt-4">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="border border-neutral-700 px-4 py-2 text-neutral-300 hover:bg-neutral-800"
+                  className="rounded-lg border border-zinc-800 px-4 py-2 text-zinc-300 transition hover:bg-zinc-800/70"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="bg-white px-4 py-2 font-semibold text-black hover:bg-neutral-200"
+                  className="rounded-lg bg-zinc-100 px-4 py-2 font-semibold text-zinc-950 transition hover:bg-white"
                 >
-                  {editingId ? 'Save Changes' : 'Create Depot'}
+                  {editingId ? 'Save' : 'Create'}
                 </button>
               </div>
             </form>

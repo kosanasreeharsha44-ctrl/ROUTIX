@@ -19,6 +19,17 @@ interface HistoryViewProps {
   onDeleteRun: (id: string) => void;
 }
 
+const tooltipStyle = {
+  background: '#111114',
+  border: '1px solid #27272a',
+  borderRadius: '8px',
+  fontSize: '12px',
+  color: '#f4f4f5',
+};
+
+const formatExecTime = (ms: number): string =>
+  ms < 1000 ? `${Math.round(ms)}ms` : `${(ms / 1000).toFixed(3)}s`;
+
 export function HistoryView({ runs, activeRunId, onInspectRun, onDeleteRun }: HistoryViewProps) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
@@ -49,18 +60,21 @@ export function HistoryView({ runs, activeRunId, onInspectRun, onDeleteRun }: Hi
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-neutral-800 pb-5">
-        <h1 className="text-2xl font-semibold tracking-tight text-white">History &amp; Comparison</h1>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-xl font-semibold tracking-tight text-zinc-50">History</h1>
+        {runs.length > 0 && (
+          <span className="font-mono text-xs text-zinc-500 tabular">{runs.length} runs</span>
+        )}
       </div>
 
       {comparedRuns.length >= 2 && (
-        <div className="grid grid-cols-1 gap-6 border border-neutral-700 bg-[#0d0d0d] p-5 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 rounded-xl border border-zinc-700/80 bg-[#101013] p-5 xl:grid-cols-2">
           <div>
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-white">Selected Runs</h2>
+              <h2 className="text-xs font-medium text-zinc-200">Selected Runs</h2>
               <button
                 onClick={() => setSelectedIds([])}
-                className="text-xs text-neutral-400 hover:text-white"
+                className="text-xs text-zinc-400 transition hover:text-zinc-100"
               >
                 Clear
               </button>
@@ -68,46 +82,46 @@ export function HistoryView({ runs, activeRunId, onInspectRun, onDeleteRun }: Hi
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-neutral-800 text-neutral-500">
+                  <tr className="border-b border-zinc-800/70 text-[11px] text-zinc-500">
                     <th className="py-2 pr-3 font-medium">Run</th>
                     <th className="px-3 py-2 text-right font-medium">Distance</th>
                     <th className="px-3 py-2 text-right font-medium">Delta</th>
-                    <th className="px-3 py-2 text-right font-medium">Est. Cost (₹)</th>
-                    <th className="px-3 py-2 text-right font-medium">Cap. Viol.</th>
-                    <th className="py-2 pl-3 text-right font-medium">Time</th>
+                    <th className="px-3 py-2 text-right font-medium">Cost (₹)</th>
+                    <th className="px-3 py-2 text-right font-medium">Viol.</th>
+                    <th className="py-2 pl-3 text-right font-medium">Exec</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-800/70 font-mono">
+                <tbody className="divide-y divide-zinc-800/50 font-mono">
                   {comparedRuns.map((r) => {
                     const deltaPct = bestDist > 0 ? ((r.totalDistance - bestDist) / bestDist) * 100 : 0;
                     const hasCost = r.costSummary ? r.costSummary.configuredRoutes > 0 : r.totalCost > 0;
                     const capViol = r.capacityViolations ?? countCapacityViolations(r.errors);
                     return (
                       <tr key={r.id}>
-                        <td className="py-2.5 pr-3 font-sans text-white">
+                        <td className="py-2.5 pr-3 font-sans text-zinc-100">
                           <div className="font-medium">{r.label}</div>
-                          <div className="font-mono text-[10px] text-neutral-500">
+                          <div className="font-mono text-[10px] text-zinc-500">
                             {r.algorithm}{r.feasible ? '' : ' · infeasible'}
                           </div>
                         </td>
-                        <td className="px-3 py-2.5 text-right text-white tabular">
+                        <td className="px-3 py-2.5 text-right text-zinc-100 tabular">
                           {r.totalDistance.toFixed(2)}
                         </td>
                         <td
                           className={`px-3 py-2.5 text-right tabular ${
-                            r.feasible && deltaPct === 0 ? 'font-semibold text-white' : 'text-neutral-400'
+                            r.feasible && deltaPct === 0 ? 'font-medium text-emerald-400' : 'text-zinc-400'
                           }`}
                         >
                           {r.feasible && deltaPct === 0 ? 'Best' : `${deltaPct >= 0 ? '+' : ''}${deltaPct.toFixed(1)}%`}
                         </td>
-                        <td className="px-3 py-2.5 text-right text-neutral-300 tabular">
+                        <td className="px-3 py-2.5 text-right text-zinc-300 tabular">
                           {hasCost ? formatINR(r.totalCost) : '—'}
                         </td>
-                        <td className={`px-3 py-2.5 text-right tabular ${capViol > 0 ? 'text-red-400' : 'text-neutral-400'}`}>
+                        <td className={`px-3 py-2.5 text-right tabular ${capViol > 0 ? 'text-red-400' : 'text-zinc-500'}`}>
                           {capViol}
                         </td>
-                        <td className="py-2.5 pl-3 text-right text-neutral-400 tabular">
-                          {(r.runtimeMs / 1000).toFixed(2)}s
+                        <td className="py-2.5 pl-3 text-right text-zinc-300 tabular whitespace-nowrap">
+                          {formatExecTime(r.runtimeMs)}
                         </td>
                       </tr>
                     );
@@ -120,84 +134,85 @@ export function HistoryView({ runs, activeRunId, onInspectRun, onDeleteRun }: Hi
           <div className="h-[220px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={compareChartData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-                <CartesianGrid stroke="#1f1f1f" strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="name" tick={{ fill: '#a3a3a3', fontSize: 10 }} axisLine={{ stroke: '#2a2a2a' }} tickLine={false} />
-                <YAxis yAxisId="dist" tick={{ fill: '#a3a3a3', fontSize: 10 }} axisLine={false} tickLine={false} />
-                <YAxis yAxisId="cost" orientation="right" tick={{ fill: '#737373', fontSize: 10 }} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={{ background: '#111111', border: '1px solid #333333', fontSize: '12px', color: '#fff' }} />
-                <Bar yAxisId="dist" dataKey="distance" name="Total Distance" fill="#ffffff" />
-                <Bar yAxisId="cost" dataKey="cost" name="Est. Cost (₹)" fill="#525252" />
+                <CartesianGrid stroke="#27272a" strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="name" tick={{ fill: '#a1a1aa', fontSize: 10 }} axisLine={{ stroke: '#27272a' }} tickLine={false} />
+                <YAxis yAxisId="dist" tick={{ fill: '#a1a1aa', fontSize: 10 }} axisLine={false} tickLine={false} />
+                <YAxis yAxisId="cost" orientation="right" tick={{ fill: '#71717a', fontSize: 10 }} axisLine={false} tickLine={false} />
+                <Tooltip contentStyle={tooltipStyle} />
+                <Bar yAxisId="dist" dataKey="distance" name="Distance" fill="#f4f4f5" radius={[4, 4, 0, 0]} />
+                <Bar yAxisId="cost" dataKey="cost" name="Cost (₹)" fill="#52525b" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
       )}
 
-      <div className="border border-neutral-800 bg-[#0d0d0d]">
+      <div className="overflow-hidden rounded-xl border border-zinc-800/80 bg-[#101013]">
         {runs.length === 0 ? (
-          <div className="px-6 py-16 text-center text-sm text-neutral-500">
-            No optimization runs recorded.
+          <div className="px-6 py-16 text-center text-xs text-zinc-500">
+            No optimization runs recorded yet.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-neutral-800 text-neutral-500">
+                <tr className="border-b border-zinc-800/70 text-[11px] text-zinc-500">
                   <th className="w-10 px-4 py-3 font-medium">Cmp</th>
                   <th className="px-3 py-3 font-medium">Label</th>
                   <th className="px-3 py-3 font-medium">Algorithm</th>
-                  <th className="px-3 py-3 text-right font-medium">Switches</th>
                   <th className="px-3 py-3 text-right font-medium">Distance</th>
-                  <th className="px-3 py-3 text-right font-medium">Est. Cost (₹)</th>
-                  <th className="px-3 py-3 text-right font-medium">Unassigned</th>
+                  <th className="px-3 py-3 text-right font-medium">Cost (₹)</th>
+                  <th className="px-3 py-3 text-right font-medium">Drop</th>
+                  <th className="px-3 py-3 text-right font-medium">Exec</th>
                   <th className="px-3 py-3 font-medium">Status</th>
                   <th className="px-5 py-3 text-right font-medium">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-800/80">
+              <tbody className="divide-y divide-zinc-800/50">
                 {runs.map((r) => {
                   const isChecked = selectedIds.includes(r.id);
                   const isActive = activeRunId === r.id;
                   const hasCost = r.costSummary ? r.costSummary.configuredRoutes > 0 : r.totalCost > 0;
-                  const switchCount = r.adaptiveReport?.switchEvents?.length ?? 0;
                   return (
                     <tr
                       key={r.id}
-                      className={`transition ${isActive ? 'bg-neutral-800/60' : 'hover:bg-neutral-900/50'}`}
+                      className={`transition ${isActive ? 'bg-zinc-800/45' : 'hover:bg-zinc-800/25'}`}
                     >
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-2.5">
                         <input
                           type="checkbox"
                           checked={isChecked}
                           onChange={() => toggleSelect(r.id)}
                           aria-label={`Compare run ${r.label}`}
-                          className="accent-white"
+                          className="accent-zinc-100"
                         />
                       </td>
-                      <td className="px-3 py-3">
-                        <div className="font-medium text-white">{r.label}</div>
-                        <div className="text-[11px] text-neutral-500">
+                      <td className="px-3 py-2.5">
+                        <div className="font-medium text-zinc-100">{r.label}</div>
+                        <div className="text-[11px] text-zinc-500">
                           {new Date(r.createdAt).toLocaleString('en-IN')} · {r.distanceSource}
                         </div>
                       </td>
-                      <td className="px-3 py-3 font-mono text-neutral-300">
+                      <td className="px-3 py-2.5 font-mono text-zinc-300">
                         {r.algorithm}
-                        {r.adaptiveReport?.enabled ? <span className="ml-1 text-[10px] text-neutral-500">auto</span> : null}
+                        {r.adaptiveReport?.enabled ? <span className="ml-1 text-[10px] text-zinc-500">auto</span> : null}
                       </td>
-                      <td className="px-3 py-3 text-right font-mono text-neutral-400 tabular">{switchCount}</td>
-                      <td className="px-3 py-3 text-right font-mono text-white tabular">
+                      <td className="px-3 py-2.5 text-right font-mono text-zinc-100 tabular whitespace-nowrap">
                         {r.totalDistance.toFixed(2)} {r.distanceUnit}
                       </td>
-                      <td className="px-3 py-3 text-right font-mono text-neutral-300 tabular">
+                      <td className="px-3 py-2.5 text-right font-mono text-zinc-300 tabular whitespace-nowrap">
                         {hasCost ? formatINR(r.totalCost) : '—'}
                       </td>
-                      <td className={`px-3 py-3 text-right font-mono tabular ${(r.unassignedCustomers?.length ?? 0) > 0 ? 'text-red-400' : 'text-neutral-400'}`}>
+                      <td className={`px-3 py-2.5 text-right font-mono tabular ${(r.unassignedCustomers?.length ?? 0) > 0 ? 'text-red-400' : 'text-zinc-500'}`}>
                         {r.unassignedCustomers?.length ?? 0}
                       </td>
-                      <td className="px-3 py-3">
+                      <td className="px-3 py-2.5 text-right font-mono text-zinc-300 tabular whitespace-nowrap">
+                        {formatExecTime(r.runtimeMs)}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">
                         <span
                           className={`inline-flex items-center gap-1 font-medium ${
-                            r.feasible ? 'text-white' : 'text-red-400'
+                            r.feasible ? 'text-emerald-400' : 'text-red-400'
                           }`}
                         >
                           {r.feasible ? (
@@ -208,12 +223,12 @@ export function HistoryView({ runs, activeRunId, onInspectRun, onDeleteRun }: Hi
                           {r.feasible ? 'Feasible' : 'Infeasible'}
                         </span>
                       </td>
-                      <td className="px-5 py-3 text-right">
-                        <div className="inline-flex items-center gap-2">
+                      <td className="px-5 py-2.5 text-right">
+                        <div className="inline-flex items-center gap-1.5">
                           <button
                             onClick={() => onInspectRun(r)}
                             title="Inspect"
-                            className="p-1 text-neutral-400 transition hover:text-white"
+                            className="rounded-md p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-100"
                           >
                             <Eye className="h-3.5 w-3.5" />
                           </button>
@@ -223,7 +238,7 @@ export function HistoryView({ runs, activeRunId, onInspectRun, onDeleteRun }: Hi
                               onDeleteRun(r.id);
                             }}
                             title="Delete"
-                            className="p-1 text-neutral-500 transition hover:text-red-400"
+                            className="rounded-md p-1.5 text-zinc-500 transition hover:bg-red-950/50 hover:text-red-400"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>

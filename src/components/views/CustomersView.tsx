@@ -33,6 +33,9 @@ interface CustomersViewProps {
   onImportDataset: (data: ParsedDataset) => void;
 }
 
+const inputCls =
+  'w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 placeholder:text-zinc-600 transition focus:border-zinc-500 focus:outline-none';
+
 export function CustomersView({
   workspace,
   depots,
@@ -52,7 +55,6 @@ export function CustomersView({
   const [error, setError] = useState('');
   const [importPreview, setImportPreview] = useState<ParsedDataset | null>(null);
   const [importError, setImportError] = useState('');
-
   const [geocoding, setGeocoding] = useState(false);
 
   const [form, setForm] = useState({
@@ -75,7 +77,7 @@ export function CustomersView({
     const lat = Number(form.lat);
     const lng = Number(form.lng);
     if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
-      setError('Enter valid latitude (-90..90) and longitude (-180..180) before looking up the address.');
+      setError('Enter valid latitude (-90..90) and longitude (-180..180).');
       return;
     }
     setGeocoding(true);
@@ -174,15 +176,15 @@ export function CustomersView({
     const demand = Number(form.demand);
 
     if (!code || !name) {
-      setError('Customer code and name are required.');
+      setError('Code and name are required.');
       return;
     }
     if (customers.some((c) => c.code.toLowerCase() === code.toLowerCase() && c.id !== editingId)) {
-      setError(`Customer code "${code}" already exists.`);
+      setError(`Code "${code}" already exists.`);
       return;
     }
     if (!Number.isFinite(demand) || demand < 0) {
-      setError('Demand must be a non-negative number.');
+      setError('Demand must be non-negative.');
       return;
     }
 
@@ -195,19 +197,19 @@ export function CustomersView({
       lat = Number(form.lat);
       lng = Number(form.lng);
       if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
-        setError('Valid latitude (-90 to 90) and longitude (-180 to 180) are required.');
+        setError('Valid lat (-90..90) and lng (-180..180) required.');
         return;
       }
       x = lng;
       y = lat;
     } else if (!Number.isFinite(x) || !Number.isFinite(y)) {
-      setError('Coordinates X and Y must be valid numbers.');
+      setError('X and Y must be valid numbers.');
       return;
     }
 
     const svcMin = form.serviceDurationMin.trim() ? Number(form.serviceDurationMin) : undefined;
     if (svcMin !== undefined && (!Number.isFinite(svcMin) || svcMin < 0)) {
-      setError('Service duration must be a non-negative number of minutes.');
+      setError('Service duration must be non-negative.');
       return;
     }
 
@@ -246,101 +248,89 @@ export function CustomersView({
   };
 
   return (
-    <div className="space-y-5">
-      <div className={`flex flex-col justify-between gap-4 sm:flex-row sm:items-end ${embedded ? '' : 'border-b border-neutral-800 pb-5'}`}>
-        {embedded ? (
-          <p className="text-xs text-neutral-400">
-            Manage delivery demands, coordinates, eligible depots, time windows, and service durations.
-          </p>
-        ) : (
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-white">Customers & Deliveries</h1>
-            <p className="mt-1 text-sm text-neutral-400">
-              Manage delivery demands, coordinates, eligible depots, or bulk import CSV / Excel / JSON datasets.
-            </p>
+    <div className="space-y-4">
+      {!embedded && (
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <h1 className="text-xl font-semibold tracking-tight text-zinc-50">Customers</h1>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json,.csv,.xlsx,.xls"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-zinc-800/70 whitespace-nowrap"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              Import
+            </button>
+            <button
+              onClick={() => exportDatasetCsv(depots, customers)}
+              className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:bg-zinc-800/70 whitespace-nowrap"
+            >
+              <Download className="h-3.5 w-3.5" />
+              CSV
+            </button>
+            <button
+              onClick={() => exportDatasetJson(workspace, depots, vehicles, customers)}
+              className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:bg-zinc-800/70 whitespace-nowrap"
+            >
+              <Download className="h-3.5 w-3.5" />
+              JSON
+            </button>
+            <button
+              onClick={openCreate}
+              className="flex items-center gap-1.5 rounded-lg bg-zinc-100 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-white whitespace-nowrap"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Stop
+            </button>
           </div>
-        )}
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {!embedded && (
-            <>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".json,.csv,.xlsx,.xls"
-                onChange={handleFileChange}
-                className="hidden"
-              />
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                className="flex items-center gap-2 border border-neutral-700 px-3.5 py-2 text-xs font-medium text-neutral-200 transition hover:bg-neutral-900 whitespace-nowrap"
-              >
-                <Upload className="h-3.5 w-3.5" />
-                Import CSV / Excel / JSON
-              </button>
-              <button
-                onClick={() => exportDatasetCsv(depots, customers)}
-                className="flex items-center gap-2 border border-neutral-700 px-3 py-2 text-xs font-medium text-neutral-300 transition hover:bg-neutral-900 whitespace-nowrap"
-              >
-                <Download className="h-3.5 w-3.5" />
-                CSV
-              </button>
-              <button
-                onClick={() => exportDatasetJson(workspace, depots, vehicles, customers)}
-                className="flex items-center gap-2 border border-neutral-700 px-3 py-2 text-xs font-medium text-neutral-300 transition hover:bg-neutral-900 whitespace-nowrap"
-              >
-                <Download className="h-3.5 w-3.5" />
-                JSON
-              </button>
-            </>
-          )}
-          <button
-            onClick={openCreate}
-            className="flex items-center gap-2 bg-white px-4 py-2 text-xs font-semibold text-black transition hover:bg-neutral-200 whitespace-nowrap"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Add Customer
-          </button>
         </div>
-      </div>
+      )}
 
       {importError && (
-        <div className="flex items-center justify-between border border-red-900/60 bg-red-950/30 px-4 py-3 text-xs text-red-300">
+        <div className="flex items-center justify-between rounded-xl border border-red-900/60 bg-red-950/20 px-4 py-3 text-xs text-red-300">
           <span>{importError}</span>
-          <button onClick={() => setImportError('')} className="hover:text-white">
+          <button onClick={() => setImportError('')} className="hover:text-zinc-100">
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
       )}
 
       {overCapCount > 0 && (
-        <div className="flex items-center gap-2.5 border border-amber-900/60 bg-amber-950/20 px-4 py-3 text-xs text-amber-200">
+        <div className="flex items-center gap-2.5 rounded-xl border border-amber-900/60 bg-amber-950/20 px-4 py-3 text-xs text-amber-300">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <span>
-            {overCapCount} customer(s) have demand exceeding the largest active vehicle capacity ({maxDepotCap}).
-            Increase vehicle capacity before optimizing.
+            {overCapCount} stop{overCapCount === 1 ? '' : 's'} exceed max vehicle capacity ({maxDepotCap}).
           </span>
         </div>
       )}
 
-      {/* Search & Filters */}
+      {/* Search, filter & action row */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative w-64">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-500" />
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search customers…"
-              className="w-full border border-neutral-800 bg-[#0d0d0d] py-2 pl-9 pr-3 text-xs text-white placeholder:text-neutral-500 focus:border-neutral-500 focus:outline-none"
+              placeholder="Search stops…"
+              className="w-full rounded-lg border border-zinc-800/80 bg-[#101013] py-1.5 pl-9 pr-3 text-xs text-zinc-100 placeholder:text-zinc-500 transition focus:border-zinc-600 focus:outline-none"
             />
           </div>
-          <div className="flex items-center gap-1 border border-neutral-800 bg-[#0d0d0d] p-1">
+          <div className="inline-flex items-center gap-0.5 rounded-lg border border-zinc-800/80 bg-[#101013] p-0.5">
             {(['all', 'standard', 'high', 'critical'] as const).map((p) => (
               <button
                 key={p}
                 onClick={() => setPriorityFilter(p)}
-                className={`px-2.5 py-1 text-xs font-medium capitalize transition ${
-                  priorityFilter === p ? 'bg-white text-black' : 'text-neutral-400 hover:text-white'
+                className={`rounded-md px-2.5 py-1 text-xs font-medium capitalize transition whitespace-nowrap ${
+                  priorityFilter === p
+                    ? 'bg-zinc-100 text-zinc-950'
+                    : 'text-zinc-400 hover:text-zinc-100'
                 }`}
               >
                 {p}
@@ -348,72 +338,101 @@ export function CustomersView({
             ))}
           </div>
         </div>
-        <div className="font-mono text-xs text-neutral-400 tabular">
-          {filtered.length} stops · Total demand {totalDemand.toLocaleString()}
+        <div className="flex items-center gap-3">
+          <span className="font-mono text-xs text-zinc-500 tabular whitespace-nowrap">
+            {filtered.length} stops · {totalDemand.toLocaleString()} demand
+          </span>
+          {embedded && (
+            <button
+              onClick={openCreate}
+              className="flex shrink-0 items-center gap-1.5 rounded-lg bg-zinc-100 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-white whitespace-nowrap"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Stop
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Customers Table */}
-      <div className="border border-neutral-800 bg-[#0d0d0d]">
+      {/* Table */}
+      <div className="overflow-hidden rounded-xl border border-zinc-800/80 bg-[#101013]">
         {filtered.length === 0 ? (
-          <div className="px-6 py-12 text-center text-sm text-neutral-400">
-            No customers match your current filter.
+          <div className="px-6 py-12 text-center text-xs text-zinc-500">
+            No stops found.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-neutral-800 text-neutral-500">
-                  <th className="px-5 py-3 font-medium">ID</th>
-                  <th className="px-4 py-3 font-medium">Name / Address</th>
+                <tr className="border-b border-zinc-800/70 text-[11px] text-zinc-500">
+                  <th className="px-5 py-3 font-medium">Code</th>
+                  <th className="px-4 py-3 font-medium">Name</th>
                   <th className="px-4 py-3 font-medium">
-                    {workspace.coordinateMode === 'geo' ? 'Lat / Lng' : 'Coordinates'}
+                    {workspace.coordinateMode === 'geo' ? 'Coordinates' : 'X, Y'}
                   </th>
                   <th className="px-4 py-3 text-right font-medium">Demand</th>
-                  <th className="px-4 py-3 font-medium">Eligible Depots</th>
+                  <th className="px-4 py-3 font-medium">Window</th>
+                  <th className="px-4 py-3 font-medium">Depots</th>
                   <th className="px-4 py-3 font-medium">Priority</th>
                   <th className="px-5 py-3 text-right font-medium">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-800/80">
+              <tbody className="divide-y divide-zinc-800/50">
                 {filtered.map((c) => {
                   const exceedsCap = maxDepotCap > 0 && c.demand > maxDepotCap;
+                  const windowLabel =
+                    c.timeWindowStart || c.timeWindowEnd
+                      ? `${c.timeWindowStart ?? '—'}–${c.timeWindowEnd ?? '—'}`
+                      : '—';
                   return (
-                    <tr key={c.id} className="transition hover:bg-neutral-900/60">
-                      <td className="px-5 py-2.5 font-mono font-semibold text-white">{c.code}</td>
-                      <td className="px-4 py-2.5 text-neutral-200">
+                    <tr key={c.id} className="transition hover:bg-zinc-800/30">
+                      <td className="px-5 py-2.5 font-mono font-medium text-zinc-100">{c.code}</td>
+                      <td className="px-4 py-2.5 text-zinc-200">
                         <div>{c.name}</div>
-                        {c.address && <div className="text-[11px] text-neutral-500">{c.address}</div>}
+                        {c.address && <div className="max-w-[240px] truncate text-[11px] text-zinc-500">{c.address}</div>}
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-neutral-300 tabular">
+                      <td className="px-4 py-2.5 font-mono text-zinc-400 tabular whitespace-nowrap">
                         {workspace.coordinateMode === 'geo'
                           ? `${(c.lat ?? c.y).toFixed(4)}, ${(c.lng ?? c.x).toFixed(4)}`
                           : `${c.x}, ${c.y}`}
                       </td>
                       <td
                         className={`px-4 py-2.5 text-right font-mono tabular ${
-                          exceedsCap ? 'font-semibold text-red-400' : 'text-white'
+                          exceedsCap ? 'font-semibold text-red-400' : 'text-zinc-100'
                         }`}
                       >
                         {c.demand}
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-neutral-400">
-                        {c.eligibleDepots.length > 0 ? c.eligibleDepots.join(' · ') : 'Any'}
+                      <td className="px-4 py-2.5 font-mono text-zinc-400 tabular whitespace-nowrap">
+                        {windowLabel}
                       </td>
-                      <td className="px-4 py-2.5 capitalize text-neutral-300">{c.priority}</td>
+                      <td className="px-4 py-2.5 font-mono text-zinc-400 whitespace-nowrap">
+                        {c.eligibleDepots.length > 0 ? c.eligibleDepots.join(', ') : 'Any'}
+                      </td>
+                      <td
+                        className={`px-4 py-2.5 capitalize ${
+                          c.priority === 'critical'
+                            ? 'text-red-400'
+                            : c.priority === 'high'
+                              ? 'text-amber-300'
+                              : 'text-zinc-400'
+                        }`}
+                      >
+                        {c.priority}
+                      </td>
                       <td className="px-5 py-2.5 text-right">
-                        <div className="inline-flex items-center gap-2">
+                        <div className="inline-flex items-center gap-1.5">
                           <button
                             onClick={() => openEdit(c)}
                             aria-label={`Edit customer ${c.code}`}
-                            className="p-1 text-neutral-400 transition hover:text-white"
+                            className="rounded-md p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-100"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
                           <button
                             onClick={() => onDeleteCustomer(c.id)}
                             aria-label={`Delete customer ${c.code}`}
-                            className="p-1 text-neutral-500 transition hover:text-red-400"
+                            className="rounded-md p-1.5 text-zinc-500 transition hover:bg-red-950/50 hover:text-red-400"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -428,38 +447,44 @@ export function CustomersView({
         )}
       </div>
 
-      {/* Add/Edit Modal */}
+      {/* Add / Edit Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-lg border border-neutral-700 bg-[#111111]">
-            <div className="flex items-center justify-between border-b border-neutral-800 px-6 py-4">
-              <h2 className="text-sm font-semibold text-white">
-                {editingId ? 'Edit Customer' : 'Add Customer'}
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-[2px]">
+          <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-xl border border-zinc-800 bg-[#111114] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-zinc-800/80 px-5 py-4">
+              <h2 className="text-sm font-semibold text-zinc-100">
+                {editingId ? 'Edit Stop' : 'Add Stop'}
               </h2>
-              <button onClick={() => setModalOpen(false)} aria-label="Close modal" className="text-neutral-400 hover:text-white">
+              <button
+                onClick={() => setModalOpen(false)}
+                aria-label="Close modal"
+                className="rounded-lg p-1 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-100"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <form onSubmit={handleSubmit} className="space-y-4 p-6 text-xs">
+            <form onSubmit={handleSubmit} className="space-y-4 p-5 text-xs">
               {error && (
-                <div className="border border-red-900/60 bg-red-950/30 px-3 py-2 text-red-300">{error}</div>
+                <div className="rounded-lg border border-red-900/60 bg-red-950/25 px-3 py-2 text-red-300">
+                  {error}
+                </div>
               )}
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-3.5">
                 <label className="block">
-                  <span className="mb-1 block text-neutral-400">Customer ID *</span>
+                  <span className="mb-1 block text-zinc-400">Code *</span>
                   <input
                     value={form.code}
                     onChange={(e) => setForm({ ...form, code: e.target.value })}
-                    className="w-full border border-neutral-700 bg-[#0a0a0a] px-3 py-2 font-mono text-white focus:border-white focus:outline-none"
+                    className={`${inputCls} font-mono`}
                     required
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-neutral-400">Name *</span>
+                  <span className="mb-1 block text-zinc-400">Name *</span>
                   <input
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    className="w-full border border-neutral-700 bg-[#0a0a0a] px-3 py-2 text-white focus:border-white focus:outline-none"
+                    className={inputCls}
                     required
                   />
                 </label>
@@ -467,10 +492,10 @@ export function CustomersView({
               {workspace.coordinateMode === 'geo' ? (
                 <div className="space-y-3">
                   <div>
-                    <span className="mb-1 block text-neutral-400">Address Lookup (OpenStreetMap Nominatim)</span>
+                    <span className="mb-1 block text-zinc-400">Address Lookup</span>
                     <AddressSearchInput
                       compact
-                      placeholder="Search delivery address, street, or city…"
+                      placeholder="Search address or landmark…"
                       onSelect={(res) =>
                         setForm((prev) => ({
                           ...prev,
@@ -481,28 +506,28 @@ export function CustomersView({
                       }
                     />
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-2 gap-3.5">
                     <label className="block">
-                      <span className="mb-1 block text-neutral-400">Latitude *</span>
+                      <span className="mb-1 block text-zinc-400">Latitude *</span>
                       <input
                         type="number"
                         step="any"
-                        placeholder="e.g. 51.5074"
+                        placeholder="51.5074"
                         value={form.lat}
                         onChange={(e) => setForm({ ...form, lat: e.target.value })}
-                        className="w-full border border-neutral-700 bg-[#0a0a0a] px-3 py-2 font-mono text-white focus:border-white focus:outline-none"
+                        className={`${inputCls} font-mono`}
                         required
                       />
                     </label>
                     <label className="block">
-                      <span className="mb-1 block text-neutral-400">Longitude *</span>
+                      <span className="mb-1 block text-zinc-400">Longitude *</span>
                       <input
                         type="number"
                         step="any"
-                        placeholder="e.g. -0.1278"
+                        placeholder="-0.1278"
                         value={form.lng}
                         onChange={(e) => setForm({ ...form, lng: e.target.value })}
-                        className="w-full border border-neutral-700 bg-[#0a0a0a] px-3 py-2 font-mono text-white focus:border-white focus:outline-none"
+                        className={`${inputCls} font-mono`}
                         required
                       />
                     </label>
@@ -511,57 +536,57 @@ export function CustomersView({
                     type="button"
                     disabled={geocoding}
                     onClick={() => void handleReverseLookup()}
-                    className="flex items-center gap-1.5 border border-neutral-700 px-3 py-1.5 text-[11px] text-neutral-300 hover:bg-neutral-900 hover:text-white disabled:opacity-50"
+                    className="flex items-center gap-1.5 rounded-lg border border-zinc-800 px-3 py-1.5 text-[11px] text-zinc-300 transition hover:bg-zinc-800/70 hover:text-zinc-100 disabled:opacity-50"
                   >
                     {geocoding && <Loader2 className="h-3 w-3 animate-spin" />}
-                    Look up street address from coordinates
+                    Reverse lookup address
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-3.5">
                   <label className="block">
-                    <span className="mb-1 block text-neutral-400">X Coordinate *</span>
+                    <span className="mb-1 block text-zinc-400">X *</span>
                     <input
                       type="number"
                       step="any"
                       value={form.x}
                       onChange={(e) => setForm({ ...form, x: e.target.value })}
-                      className="w-full border border-neutral-700 bg-[#0a0a0a] px-3 py-2 font-mono text-white focus:border-white focus:outline-none"
+                      className={`${inputCls} font-mono`}
                       required
                     />
                   </label>
                   <label className="block">
-                    <span className="mb-1 block text-neutral-400">Y Coordinate *</span>
+                    <span className="mb-1 block text-zinc-400">Y *</span>
                     <input
                       type="number"
                       step="any"
                       value={form.y}
                       onChange={(e) => setForm({ ...form, y: e.target.value })}
-                      className="w-full border border-neutral-700 bg-[#0a0a0a] px-3 py-2 font-mono text-white focus:border-white focus:outline-none"
+                      className={`${inputCls} font-mono`}
                       required
                     />
                   </label>
                 </div>
               )}
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-3.5">
                 <label className="block">
-                  <span className="mb-1 block text-neutral-400">Demand *</span>
+                  <span className="mb-1 block text-zinc-400">Demand *</span>
                   <input
                     type="number"
                     min="0"
                     step="any"
                     value={form.demand}
                     onChange={(e) => setForm({ ...form, demand: e.target.value })}
-                    className="w-full border border-neutral-700 bg-[#0a0a0a] px-3 py-2 font-mono text-white focus:border-white focus:outline-none"
+                    className={`${inputCls} font-mono`}
                     required
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-neutral-400">Priority</span>
+                  <span className="mb-1 block text-zinc-400">Priority</span>
                   <select
                     value={form.priority}
                     onChange={(e) => setForm({ ...form, priority: e.target.value as PriorityLevel })}
-                    className="w-full border border-neutral-700 bg-[#0a0a0a] px-3 py-2 text-white focus:border-white focus:outline-none"
+                    className={inputCls}
                   >
                     <option value="standard">Standard</option>
                     <option value="high">High</option>
@@ -569,27 +594,27 @@ export function CustomersView({
                   </select>
                 </label>
               </div>
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-3 gap-3">
                 <label className="block">
-                  <span className="mb-1 block text-neutral-400">Window Start</span>
+                  <span className="mb-1 block text-zinc-400">Start</span>
                   <input
                     type="time"
                     value={form.timeWindowStart}
                     onChange={(e) => setForm({ ...form, timeWindowStart: e.target.value })}
-                    className="w-full border border-neutral-700 bg-[#0a0a0a] px-2.5 py-2 font-mono text-white focus:border-white focus:outline-none"
+                    className={`${inputCls} px-2.5 font-mono`}
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-neutral-400">Window End</span>
+                  <span className="mb-1 block text-zinc-400">End</span>
                   <input
                     type="time"
                     value={form.timeWindowEnd}
                     onChange={(e) => setForm({ ...form, timeWindowEnd: e.target.value })}
-                    className="w-full border border-neutral-700 bg-[#0a0a0a] px-2.5 py-2 font-mono text-white focus:border-white focus:outline-none"
+                    className={`${inputCls} px-2.5 font-mono`}
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-neutral-400">Service Min</span>
+                  <span className="mb-1 block text-zinc-400">Service (m)</span>
                   <input
                     type="number"
                     min="0"
@@ -597,55 +622,55 @@ export function CustomersView({
                     placeholder="0"
                     value={form.serviceDurationMin}
                     onChange={(e) => setForm({ ...form, serviceDurationMin: e.target.value })}
-                    className="w-full border border-neutral-700 bg-[#0a0a0a] px-2.5 py-2 font-mono text-white placeholder:text-neutral-600 focus:border-white focus:outline-none"
+                    className={`${inputCls} px-2.5 font-mono`}
                   />
                 </label>
               </div>
-              <div>
-                <span className="mb-1.5 block text-neutral-400">
-                  Eligible Depots (leave empty to allow any active depot)
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {depots.map((d) => {
-                    const selected = form.eligibleDepots.includes(d.code);
-                    return (
-                      <button
-                        type="button"
-                        key={d.id}
-                        onClick={() => toggleEligibleDepot(d.code)}
-                        className={`border px-2.5 py-1 font-mono transition ${
-                          selected
-                            ? 'border-white bg-white text-black'
-                            : 'border-neutral-700 bg-[#0a0a0a] text-neutral-300 hover:border-neutral-500'
-                        }`}
-                      >
-                        {d.code}
-                      </button>
-                    );
-                  })}
+              {depots.length > 0 && (
+                <div>
+                  <span className="mb-1.5 block text-zinc-400">Eligible Depots</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {depots.map((d) => {
+                      const selected = form.eligibleDepots.includes(d.code);
+                      return (
+                        <button
+                          type="button"
+                          key={d.id}
+                          onClick={() => toggleEligibleDepot(d.code)}
+                          className={`rounded-md border px-2.5 py-1 font-mono text-[11px] transition ${
+                            selected
+                              ? 'border-zinc-100 bg-zinc-100 text-zinc-950'
+                              : 'border-zinc-800 bg-zinc-950 text-zinc-400 hover:border-zinc-600 hover:text-zinc-100'
+                          }`}
+                        >
+                          {d.code}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
+              )}
               <label className="block">
-                <span className="mb-1 block text-neutral-400">Address / Note</span>
+                <span className="mb-1 block text-zinc-400">Address / Note</span>
                 <input
                   value={form.address}
                   onChange={(e) => setForm({ ...form, address: e.target.value })}
-                  className="w-full border border-neutral-700 bg-[#0a0a0a] px-3 py-2 text-white focus:border-white focus:outline-none"
+                  className={inputCls}
                 />
               </label>
-              <div className="flex justify-end gap-2 border-t border-neutral-800 pt-4">
+              <div className="flex justify-end gap-2 border-t border-zinc-800/80 pt-4">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="border border-neutral-700 px-4 py-2 text-neutral-300 hover:bg-neutral-800"
+                  className="rounded-lg border border-zinc-800 px-4 py-2 text-zinc-300 transition hover:bg-zinc-800/70"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="bg-white px-4 py-2 font-semibold text-black hover:bg-neutral-200"
+                  className="rounded-lg bg-zinc-100 px-4 py-2 font-semibold text-zinc-950 transition hover:bg-white"
                 >
-                  {editingId ? 'Save Changes' : 'Create Customer'}
+                  {editingId ? 'Save' : 'Create'}
                 </button>
               </div>
             </form>
@@ -655,34 +680,37 @@ export function CustomersView({
 
       {/* Import Preview Modal */}
       {importPreview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-lg border border-neutral-700 bg-[#111111]">
-            <div className="flex items-center justify-between border-b border-neutral-800 px-6 py-4">
-              <h2 className="text-sm font-semibold text-white">Confirm Dataset Import</h2>
-              <button onClick={() => setImportPreview(null)} className="text-neutral-400 hover:text-white">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-[2px]">
+          <div className="w-full max-w-lg rounded-xl border border-zinc-800 bg-[#111114] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-zinc-800/80 px-5 py-4">
+              <h2 className="text-sm font-semibold text-zinc-100">Confirm Import</h2>
+              <button
+                onClick={() => setImportPreview(null)}
+                className="rounded-lg p-1 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-100"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="space-y-4 p-6 text-xs">
-              <div className="grid grid-cols-3 gap-3 border border-neutral-800 bg-[#0a0a0a] p-4 font-mono">
-                <div>
-                  <div className="text-neutral-500">Depots</div>
-                  <div className="mt-1 text-lg font-semibold text-white tabular">{importPreview.depots.length}</div>
+            <div className="space-y-4 p-5 text-xs">
+              <div className="grid grid-cols-3 divide-x divide-zinc-800/80 overflow-hidden rounded-lg border border-zinc-800/80 bg-zinc-950 font-mono">
+                <div className="px-4 py-3">
+                  <div className="text-[11px] text-zinc-500">Depots</div>
+                  <div className="mt-1 text-lg font-semibold text-zinc-100 tabular">{importPreview.depots.length}</div>
                 </div>
-                <div>
-                  <div className="text-neutral-500">Customers</div>
-                  <div className="mt-1 text-lg font-semibold text-white tabular">{importPreview.customers.length}</div>
+                <div className="px-4 py-3">
+                  <div className="text-[11px] text-zinc-500">Stops</div>
+                  <div className="mt-1 text-lg font-semibold text-zinc-100 tabular">{importPreview.customers.length}</div>
                 </div>
-                <div>
-                  <div className="text-neutral-500">Detected Mode</div>
-                  <div className="mt-1 text-sm font-semibold uppercase text-white">
+                <div className="px-4 py-3">
+                  <div className="text-[11px] text-zinc-500">Mode</div>
+                  <div className="mt-1 text-sm font-semibold uppercase text-zinc-100">
                     {importPreview.detectedMode}
                   </div>
                 </div>
               </div>
               {importPreview.warnings.length > 0 && (
-                <div className="max-h-36 overflow-y-auto border border-amber-900/50 bg-amber-950/20 p-3 text-amber-200">
-                  <div className="mb-1 font-semibold">Parser Warnings ({importPreview.warnings.length})</div>
+                <div className="max-h-36 overflow-y-auto rounded-lg border border-amber-900/50 bg-amber-950/20 p-3 text-amber-200">
+                  <div className="mb-1 font-medium">Warnings ({importPreview.warnings.length})</div>
                   <ul className="list-disc space-y-1 pl-4 text-[11px]">
                     {importPreview.warnings.slice(0, 12).map((w, i) => (
                       <li key={i}>{w}</li>
@@ -690,13 +718,13 @@ export function CustomersView({
                   </ul>
                 </div>
               )}
-              <p className="text-neutral-400">
-                Importing will replace the current workspace&rsquo;s depots, vehicles, and customers with this validated dataset.
+              <p className="text-zinc-400">
+                This will replace depots, vehicles, and stops in the current workspace.
               </p>
-              <div className="flex justify-end gap-2 border-t border-neutral-800 pt-4">
+              <div className="flex justify-end gap-2 border-t border-zinc-800/80 pt-4">
                 <button
                   onClick={() => setImportPreview(null)}
-                  className="border border-neutral-700 px-4 py-2 text-neutral-300 hover:bg-neutral-800"
+                  className="rounded-lg border border-zinc-800 px-4 py-2 text-zinc-300 transition hover:bg-zinc-800/70"
                 >
                   Cancel
                 </button>
@@ -705,9 +733,9 @@ export function CustomersView({
                     onImportDataset(importPreview);
                     setImportPreview(null);
                   }}
-                  className="bg-white px-4 py-2 font-semibold text-black hover:bg-neutral-200"
+                  className="rounded-lg bg-zinc-100 px-4 py-2 font-semibold text-zinc-950 transition hover:bg-white"
                 >
-                  Replace & Import Dataset
+                  Replace &amp; Import
                 </button>
               </div>
             </div>

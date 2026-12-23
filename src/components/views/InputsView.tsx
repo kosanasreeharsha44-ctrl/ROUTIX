@@ -152,33 +152,25 @@ export function InputsView({
       const parsed = await parseImportedFile(file);
       onImportDataset(parsed);
       setImportSuccess(
-        `Imported dataset: ${parsed.depots.length} depot(s), ${parsed.vehicles.length} vehicle(s), ${parsed.customers.length} customer(s).${
-          parsed.warnings.length > 0 ? ` (${parsed.warnings.length} row warning(s) skipped.)` : ''
+        `Imported ${parsed.depots.length} depots, ${parsed.vehicles.length} vehicles, ${parsed.customers.length} stops.${
+          parsed.warnings.length > 0 ? ` (${parsed.warnings.length} skipped)` : ''
         }`,
       );
     } catch (err) {
-      setImportError(err instanceof Error ? err.message : 'Failed to parse unified dataset.');
+      setImportError(err instanceof Error ? err.message : 'Failed to parse dataset.');
     }
   };
 
   const tabs: { id: InputTab; label: string; count: number; icon: typeof MapPin }[] = [
-    { id: 'depots', label: 'A. Depots', count: depots.length, icon: MapPin },
-    { id: 'vehicles', label: 'B. Vehicles', count: vehicles.length, icon: Truck },
-    { id: 'customers', label: 'C. Customers & Deliveries', count: customers.length, icon: Users },
+    { id: 'depots', label: 'Depots', count: depots.length, icon: MapPin },
+    { id: 'vehicles', label: 'Vehicles', count: vehicles.length, icon: Truck },
+    { id: 'customers', label: 'Customers', count: customers.length, icon: Users },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-neutral-800 pb-5 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-white">
-            Input Data Management
-          </h1>
-          <p className="mt-1 text-sm text-neutral-400">
-            Manage depots, vehicles, and delivery locations manually or via validated CSV, Excel, and JSON imports.
-          </p>
-        </div>
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <h1 className="text-xl font-semibold tracking-tight text-zinc-50">Data</h1>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           <input
             ref={unifiedFileRef}
@@ -189,14 +181,14 @@ export function InputsView({
           />
           <button
             onClick={() => unifiedFileRef.current?.click()}
-            className="flex items-center gap-2 border border-neutral-700 px-3.5 py-2 text-xs font-medium text-neutral-200 transition hover:bg-neutral-900 whitespace-nowrap"
+            className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-zinc-800/70 whitespace-nowrap"
           >
             <Upload className="h-3.5 w-3.5" />
-            Import Full Dataset
+            Import Dataset
           </button>
           <button
             onClick={() => exportDatasetJson(workspace, depots, vehicles, customers)}
-            className="flex items-center gap-2 border border-neutral-700 px-3 py-2 text-xs font-medium text-neutral-300 transition hover:bg-neutral-900 whitespace-nowrap"
+            className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:bg-zinc-800/70 hover:text-zinc-100 whitespace-nowrap"
           >
             <Download className="h-3.5 w-3.5" />
             Export JSON
@@ -204,32 +196,31 @@ export function InputsView({
           {onLoadSampleData && (
             <button
               onClick={onLoadSampleData}
-              title="Loads optional demonstration dataset separately labeled as SAMPLE DATA"
-              className="flex items-center gap-2 border border-dashed border-neutral-600 px-3 py-2 text-xs font-medium text-neutral-300 transition hover:border-white hover:text-white whitespace-nowrap"
+              title="Load sample dataset"
+              className="flex items-center gap-1.5 rounded-lg border border-dashed border-zinc-700 px-3 py-1.5 text-xs font-medium text-zinc-400 transition hover:border-zinc-500 hover:text-zinc-100 whitespace-nowrap"
             >
               <FlaskConical className="h-3.5 w-3.5" />
-              Load SAMPLE DATA
+              Sample
             </button>
           )}
         </div>
       </div>
 
-      {/* Feedback messages */}
       {importError && (
-        <div className="flex items-start gap-2.5 border border-red-900/70 bg-red-950/20 px-4 py-3 text-xs text-red-300">
+        <div className="flex items-start gap-2.5 rounded-xl border border-red-900/60 bg-red-950/20 px-4 py-3 text-xs text-red-300">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{importError}</span>
         </div>
       )}
       {importSuccess && (
-        <div className="border border-neutral-700 bg-neutral-900/70 px-4 py-3 text-xs text-neutral-200">
+        <div className="rounded-xl border border-zinc-800 bg-zinc-900/70 px-4 py-3 text-xs text-zinc-200">
           {importSuccess}
         </div>
       )}
 
-      {/* Segmented Section Tabs + Per-Entity Upload / Export Bar */}
-      <div className="flex flex-col justify-between gap-3 border-b border-neutral-800 pb-3 lg:flex-row lg:items-center">
-        <div className="flex flex-wrap gap-1 border border-neutral-800 bg-[#0d0d0d] p-1">
+      {/* Segmented tabs + entity CSV controls */}
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="inline-flex flex-wrap gap-1 rounded-lg border border-zinc-800/80 bg-[#101013] p-1">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -237,20 +228,20 @@ export function InputsView({
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-3.5 py-2 text-xs font-medium transition whitespace-nowrap ${
+                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition whitespace-nowrap ${
                   active
-                    ? 'bg-white text-black'
-                    : 'text-neutral-400 hover:bg-neutral-900 hover:text-white'
+                    ? 'bg-zinc-100 text-zinc-950'
+                    : 'text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-100'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" />
                 <span>{tab.label}</span>
                 <span
                   className={`font-mono text-[11px] tabular ${
-                    active ? 'text-neutral-700' : 'text-neutral-500'
+                    active ? 'text-zinc-600' : 'text-zinc-500'
                   }`}
                 >
-                  ({tab.count})
+                  {tab.count}
                 </span>
               </button>
             );
@@ -284,18 +275,18 @@ export function InputsView({
             <>
               <button
                 onClick={() => depotFileRef.current?.click()}
-                className="flex items-center gap-1.5 border border-neutral-700 px-3 py-1.5 text-xs font-medium text-neutral-200 transition hover:bg-neutral-900 whitespace-nowrap"
+                className="flex items-center gap-1.5 rounded-lg border border-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:bg-zinc-800/60 hover:text-zinc-100 whitespace-nowrap"
               >
                 <Upload className="h-3.5 w-3.5" />
-                Import Depots (CSV / Excel / JSON)
+                Import CSV
               </button>
               <button
                 onClick={() => exportDepotsCsv(depots)}
                 disabled={depots.length === 0}
-                className="flex items-center gap-1.5 border border-neutral-800 px-3 py-1.5 text-xs text-neutral-400 transition hover:text-white disabled:opacity-40 whitespace-nowrap"
+                className="flex items-center gap-1.5 rounded-lg border border-zinc-800/80 px-3 py-1.5 text-xs text-zinc-400 transition hover:text-zinc-100 disabled:opacity-40 whitespace-nowrap"
               >
                 <Download className="h-3.5 w-3.5" />
-                Export CSV
+                Export
               </button>
             </>
           )}
@@ -304,18 +295,18 @@ export function InputsView({
             <>
               <button
                 onClick={() => vehicleFileRef.current?.click()}
-                className="flex items-center gap-1.5 border border-neutral-700 px-3 py-1.5 text-xs font-medium text-neutral-200 transition hover:bg-neutral-900 whitespace-nowrap"
+                className="flex items-center gap-1.5 rounded-lg border border-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:bg-zinc-800/60 hover:text-zinc-100 whitespace-nowrap"
               >
                 <Upload className="h-3.5 w-3.5" />
-                Import Vehicles (CSV / Excel / JSON)
+                Import CSV
               </button>
               <button
                 onClick={() => exportVehiclesCsv(vehicles)}
                 disabled={vehicles.length === 0}
-                className="flex items-center gap-1.5 border border-neutral-800 px-3 py-1.5 text-xs text-neutral-400 transition hover:text-white disabled:opacity-40 whitespace-nowrap"
+                className="flex items-center gap-1.5 rounded-lg border border-zinc-800/80 px-3 py-1.5 text-xs text-zinc-400 transition hover:text-zinc-100 disabled:opacity-40 whitespace-nowrap"
               >
                 <Download className="h-3.5 w-3.5" />
-                Export CSV
+                Export
               </button>
             </>
           )}
@@ -324,25 +315,24 @@ export function InputsView({
             <>
               <button
                 onClick={() => customerFileRef.current?.click()}
-                className="flex items-center gap-1.5 border border-neutral-700 px-3 py-1.5 text-xs font-medium text-neutral-200 transition hover:bg-neutral-900 whitespace-nowrap"
+                className="flex items-center gap-1.5 rounded-lg border border-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:bg-zinc-800/60 hover:text-zinc-100 whitespace-nowrap"
               >
                 <Upload className="h-3.5 w-3.5" />
-                Import Customers (CSV / Excel / JSON)
+                Import CSV
               </button>
               <button
                 onClick={() => exportCustomersCsv(customers)}
                 disabled={customers.length === 0}
-                className="flex items-center gap-1.5 border border-neutral-800 px-3 py-1.5 text-xs text-neutral-400 transition hover:text-white disabled:opacity-40 whitespace-nowrap"
+                className="flex items-center gap-1.5 rounded-lg border border-zinc-800/80 px-3 py-1.5 text-xs text-zinc-400 transition hover:text-zinc-100 disabled:opacity-40 whitespace-nowrap"
               >
                 <Download className="h-3.5 w-3.5" />
-                Export CSV
+                Export
               </button>
             </>
           )}
         </div>
       </div>
 
-      {/* Active Section */}
       {activeTab === 'depots' && (
         <DepotsView
           depots={depots}
@@ -383,7 +373,6 @@ export function InputsView({
         />
       )}
 
-      {/* Validated Import Preview Modals */}
       {depotPreview && (
         <ImportPreviewModal
           entityLabel="Depots"
@@ -400,9 +389,9 @@ export function InputsView({
           onConfirm={() => {
             onBulkAddDepots(depotPreview.validItems);
             setImportSuccess(
-              `Added ${depotPreview.validItems.length} validated depot(s).${
+              `Added ${depotPreview.validItems.length} depots.${
                 depotPreview.invalidRows.length > 0
-                  ? ` ${depotPreview.invalidRows.length} invalid row(s) blocked.`
+                  ? ` ${depotPreview.invalidRows.length} invalid skipped.`
                   : ''
               }`,
             );
@@ -428,9 +417,9 @@ export function InputsView({
           onConfirm={() => {
             onBulkAddVehicles(vehiclePreview.validItems);
             setImportSuccess(
-              `Added ${vehiclePreview.validItems.length} validated vehicle(s).${
+              `Added ${vehiclePreview.validItems.length} vehicles.${
                 vehiclePreview.invalidRows.length > 0
-                  ? ` ${vehiclePreview.invalidRows.length} invalid row(s) blocked.`
+                  ? ` ${vehiclePreview.invalidRows.length} invalid skipped.`
                   : ''
               }`,
             );
@@ -441,7 +430,7 @@ export function InputsView({
 
       {customerPreview && (
         <ImportPreviewModal
-          entityLabel="Customers / Delivery Locations"
+          entityLabel="Customers"
           preview={customerPreview}
           columns={[
             { label: 'ID', render: (c) => c.code },
@@ -456,9 +445,9 @@ export function InputsView({
           onConfirm={() => {
             onBulkAddCustomers(customerPreview.validItems);
             setImportSuccess(
-              `Added ${customerPreview.validItems.length} validated customer(s).${
+              `Added ${customerPreview.validItems.length} stops.${
                 customerPreview.invalidRows.length > 0
-                  ? ` ${customerPreview.invalidRows.length} invalid row(s) blocked.`
+                  ? ` ${customerPreview.invalidRows.length} invalid skipped.`
                   : ''
               }`,
             );
